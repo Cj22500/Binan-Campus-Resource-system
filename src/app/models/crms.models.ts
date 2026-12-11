@@ -31,6 +31,7 @@ export interface FacilityRoom {
   svgH: number;
   capacity: number;
   type: 'Classroom' | 'Laboratory' | 'Auditorium' | 'Study Pod' | 'Sports Court';
+  tags: string[];
   availabilityState: 'Operational' | 'Under Maintenance' | 'Closed';
   unavailabilityReason?: string;
   installedEquipment: string[];

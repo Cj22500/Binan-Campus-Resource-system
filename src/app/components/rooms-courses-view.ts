@@ -1,143 +1,200 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { CrmsService } from '../services/crms';
-import { TermCourseAssignment } from '../models/crms.models';
+import { FacilityRoom, TermCourseAssignment } from '../models/crms.models';
 
 @Component({
   selector: 'app-rooms-courses-view',
   imports: [CommonModule, ReactiveFormsModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'onEscape()',
+  },
   template: `
-    <div class="space-y-5">
-      <!-- Page Header: Task-First Screen with Clear Primary Goal -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#dcdcd5] dark:border-[#2c322e]">
+    <div class="space-y-6">
+      <!-- Page Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#DDE5E0] dark:border-[#29382F]">
         <div>
-          <h1 class="text-xl lg:text-2xl font-bold text-[#161917] dark:text-[#eceee9]">
-            Course rooms &amp; schedules
+          <h1 class="text-2xl font-bold text-[#14201A] dark:text-[#EDF3EE]">
+            Rooms &amp; course schedules
           </h1>
-          <p class="text-xs text-[#565b56] dark:text-[#9ca39e] mt-1">
-            Standard rooms assigned for courses in {{ crms.currentTerm() }}. Teachers can reserve an alternate room if their fixed room is offline.
+          <p class="text-sm text-[#4B5A52] dark:text-[#A3B3A9] mt-1">
+            Browse campus spaces or check standard course rooms for {{ crms.currentTerm() }}.
           </p>
         </div>
 
-        <!-- Secondary Actions (Outlined / Neutral) -->
-        <div class="flex items-center gap-2 shrink-0">
+        @if (crms.activeRole() === 'Admin') {
           <button
             type="button"
-            (click)="filtersOpen.set(!filtersOpen())"
-            class="px-3 py-1.5 text-xs font-medium rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] bg-[#fbfbfa] dark:bg-[#181b19] text-[#161917] dark:text-[#eceee9] hover:bg-[#efefeb] dark:hover:bg-[#222624] inline-flex items-center gap-1.5 transition-colors"
+            (click)="assignDrawerOpen.set(true)"
+            class="min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm font-semibold rounded-lg bg-[#1B7F4B] hover:bg-[#16683D] text-white inline-flex items-center justify-center gap-1.5 transition-colors shadow-xs shrink-0"
           >
-            <mat-icon class="!w-4 !h-4 !text-[16px]">filter_list</mat-icon>
-            <span>Filters</span>
-            @if (daysFilter() !== 'ALL' || courseSearch()) {
-              <span class="w-2 h-2 rounded-full bg-amber-600"></span>
-            }
+            <mat-icon class="!w-4 !h-4 !text-[18px]">add</mat-icon>
+            <span>Assign room</span>
           </button>
-
-          @if (crms.activeRole() === 'Admin') {
-            <button
-              type="button"
-              (click)="assignDrawerOpen.set(true)"
-              class="px-3 py-1.5 text-xs font-semibold rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] bg-[#fbfbfa] dark:bg-[#181b19] text-[#161917] dark:text-[#eceee9] hover:bg-[#efefeb] dark:hover:bg-[#222624] inline-flex items-center gap-1.5 transition-colors"
-            >
-              <mat-icon class="!w-4 !h-4 !text-[16px]">add</mat-icon>
-              <span>Assign room</span>
-            </button>
-          }
-        </div>
+        }
       </div>
 
-      <!-- Disrupted Fixed Course Rooms Banner (One line with View rooms link) -->
+      <!-- Disrupted Fixed Course Rooms Banner -->
       @if (crms.disruptedTermCourses().length > 0) {
-        <div class="px-4 py-3 rounded-[8px] bg-amber-50/90 dark:bg-amber-950/40 border border-amber-700/40 flex items-center justify-between gap-3 text-xs">
-          <div class="flex items-center gap-2 text-amber-950 dark:text-amber-200">
-            <mat-icon class="!w-4 !h-4 !text-[16px] text-amber-700 dark:text-amber-400 shrink-0">warning_amber</mat-icon>
+        <div class="px-4 py-3.5 rounded-[10px] bg-amber-50/90 dark:bg-amber-950/40 border border-amber-700/35 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm">
+          <div class="flex items-center gap-2.5 text-amber-950 dark:text-amber-200">
+            <mat-icon class="!w-5 !h-5 !text-[20px] text-amber-700 dark:text-amber-400 shrink-0">warning_amber</mat-icon>
             <span class="font-medium">
               {{ crms.disruptedTermCourses().length }} course rooms are offline for maintenance
             </span>
           </div>
           <button
             type="button"
-            (click)="crms.activeModule.set('digital-twin')"
-            class="text-xs font-semibold text-amber-900 dark:text-amber-300 hover:underline inline-flex items-center gap-1 shrink-0"
+            (click)="crms.setModule('digital-twin')"
+            class="text-sm font-semibold text-amber-900 dark:text-amber-300 hover:underline inline-flex items-center gap-1 self-start sm:self-auto shrink-0"
           >
-            <span>View rooms</span>
-            <mat-icon class="!w-3.5 !h-3.5 !text-[14px]">arrow_forward</mat-icon>
+            <span>View on floorplan</span>
+            <mat-icon class="!w-4 !h-4 !text-[16px]">arrow_forward</mat-icon>
           </button>
         </div>
       }
 
-      <!-- Collapsible Advanced Filters Drawer / Bar -->
-      @if (filtersOpen()) {
-        <div class="p-3.5 rounded-[10px] bg-[#fbfbfa] dark:bg-[#181b19] border border-[#dcdcd5] dark:border-[#2c322e] flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div class="flex flex-wrap items-center gap-3 flex-1">
-            <div class="relative w-full sm:w-64">
-              <label for="course-table-search" class="sr-only">Search courses</label>
+      <!-- Unified Inline View Switcher, Search, and Room Tag Filter Bar -->
+      <div class="p-4 sm:p-5 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-3 pb-3.5 border-b border-[#DDE5E0] dark:border-[#29382F]">
+          <div role="tablist" aria-label="Rooms view mode" class="inline-flex items-center rounded-lg border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] p-1 self-start shrink-0">
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="activeTab() === 'courses'"
+              (click)="activeTab.set('courses')"
+              class="min-h-[38px] px-3.5 py-1.5 rounded-md text-sm sm:text-xs transition-colors inline-flex items-center gap-1.5"
+              [class]="
+                activeTab() === 'courses'
+                  ? 'bg-white dark:bg-[#19221D] text-[#1B7F4B] dark:text-[#34D399] font-semibold shadow-2xs'
+                  : 'text-[#4B5A52] dark:text-[#A3B3A9] hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+              "
+            >
+              <mat-icon class="!w-4 !h-4 !text-[16px]">calendar_view_week</mat-icon>
+              <span>Course rooms ({{ sortedAndFilteredCourses().length }})</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="activeTab() === 'rooms'"
+              (click)="activeTab.set('rooms')"
+              class="min-h-[38px] px-3.5 py-1.5 rounded-md text-sm sm:text-xs transition-colors inline-flex items-center gap-1.5"
+              [class]="
+                activeTab() === 'rooms'
+                  ? 'bg-white dark:bg-[#19221D] text-[#1B7F4B] dark:text-[#34D399] font-semibold shadow-2xs'
+                  : 'text-[#4B5A52] dark:text-[#A3B3A9] hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+              "
+            >
+              <mat-icon class="!w-4 !h-4 !text-[16px]">meeting_room</mat-icon>
+              <span>All rooms ({{ filteredRooms().length }})</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+            <div class="relative flex-1 min-w-[200px]">
+              <label for="course-table-search" class="sr-only">Search rooms and courses</label>
+              <mat-icon class="!w-4 !h-4 !text-[16px] text-[#4B5A52] dark:text-[#A3B3A9] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</mat-icon>
               <input
                 id="course-table-search"
                 type="search"
-                placeholder="Search course, teacher, or room..."
+                placeholder="Search room, course, teacher, or tag..."
                 [value]="courseSearch()"
                 (input)="onCourseSearch($event)"
-                class="w-full px-3 py-1.5 text-xs rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] text-[#161917] dark:text-[#eceee9]"
+                class="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-3 py-2 text-base sm:text-sm rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] placeholder:text-[#4B5A52]/70 dark:placeholder:text-[#A3B3A9]/70 focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30 focus:border-[#1B7F4B]"
               />
             </div>
 
-            <div class="flex items-center gap-2">
-              <label for="course-days-filter" class="text-[#565b56] dark:text-[#9ca39e]">Schedule:</label>
-              <select
-                id="course-days-filter"
-                [value]="daysFilter()"
-                (change)="onDaysFilterChange($event)"
-                class="px-2.5 py-1.5 text-xs rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] text-[#161917] dark:text-[#eceee9]"
-              >
-                <option value="ALL">All days</option>
-                <option value="MWF">MWF</option>
-                <option value="TTh">TTh</option>
-                <option value="Sat">Sat</option>
-              </select>
-            </div>
-          </div>
+            @if (activeTab() === 'courses') {
+              <div class="flex items-center gap-2 shrink-0">
+                <label for="course-days-filter" class="sr-only">Schedule days</label>
+                <select
+                  id="course-days-filter"
+                  [value]="daysFilter()"
+                  (change)="onDaysFilterChange($event)"
+                  class="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30 focus:border-[#1B7F4B]"
+                >
+                  <option value="ALL">All days</option>
+                  <option value="MWF">MWF</option>
+                  <option value="TTh">TTh</option>
+                  <option value="Sat">Sat</option>
+                </select>
+              </div>
+            }
 
-          <div class="flex items-center gap-2">
-            @if (daysFilter() !== 'ALL' || courseSearch()) {
+            @if (hasActiveFilters()) {
               <button
                 type="button"
                 (click)="resetCourseFilters()"
-                class="px-2.5 py-1 text-xs text-[#565b56] dark:text-[#9ca39e] hover:text-[#161917] dark:hover:text-white underline"
+                class="min-h-[40px] px-2.5 text-sm sm:text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9] hover:text-[#14201A] dark:hover:text-[#EDF3EE] inline-flex items-center gap-1 self-start sm:self-auto shrink-0"
               >
-                Clear filters
+                <mat-icon class="!w-4 !h-4 !text-[16px]">close</mat-icon>
+                <span>Clear filters</span>
               </button>
             }
-            <button
-              type="button"
-              (click)="filtersOpen.set(false)"
-              class="px-2.5 py-1 rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] text-xs hover:bg-[#efefeb]"
-            >
-              Done
-            </button>
           </div>
         </div>
-      }
+
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter rooms by tag">
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9] mr-1">
+            <mat-icon class="!w-4 !h-4 !text-[16px]">sell</mat-icon>
+            <span>Tags:</span>
+          </span>
+
+          <button
+            type="button"
+            [attr.aria-pressed]="selectedTags().length === 0"
+            (click)="clearTags()"
+            class="min-h-[34px] px-3 py-1 rounded-md border text-xs transition-colors"
+            [class]="
+              selectedTags().length === 0
+                ? 'bg-[#E8F3EC] text-[#1B7F4B] border-[#1B7F4B] dark:bg-[#1C2E24] dark:text-[#34D399] dark:border-[#34D399] font-semibold'
+                : 'bg-[#F7F9F8] dark:bg-[#121815] text-[#4B5A52] dark:text-[#A3B3A9] border-[#DDE5E0] dark:border-[#29382F] hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+            "
+          >
+            All
+          </button>
+
+          @for (tag of availableTags(); track tag) {
+            @let matchCount = getTagMatchCount(tag);
+            <button
+              type="button"
+              [attr.aria-pressed]="isTagSelected(tag)"
+              (click)="toggleTag(tag)"
+              class="min-h-[34px] px-3 py-1 rounded-md border text-xs transition-colors inline-flex items-center gap-1.5"
+              [class]="
+                isTagSelected(tag)
+                  ? 'bg-[#E8F3EC] text-[#1B7F4B] border-[#1B7F4B] dark:bg-[#1C2E24] dark:text-[#34D399] dark:border-[#34D399] font-semibold'
+                  : matchCount === 0
+                    ? 'bg-[#F7F9F8] dark:bg-[#121815] text-[#4B5A52]/60 dark:text-[#A3B3A9]/50 border-[#DDE5E0]/70 dark:border-[#29382F]/70 hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+                    : 'bg-[#F7F9F8] dark:bg-[#121815] text-[#4B5A52] dark:text-[#A3B3A9] border-[#DDE5E0] dark:border-[#29382F] hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+              "
+            >
+              <span>{{ tag }}</span>
+              <span class="font-mono text-[11px] opacity-75 tabular-nums">{{ matchCount }}</span>
+            </button>
+          }
+        </div>
+      </div>
 
       <!-- TEACHER ALTERNATE ROOM RELOCATION WORKFLOW PANEL -->
       @if (activeRelocationCourse(); as relCourse) {
         <section
           aria-label="Teacher alternate room reservation"
-          class="bg-[#e7f3ec]/70 dark:bg-[#132a1c]/60 border border-[#14532d]/40 dark:border-[#4ade80]/40 rounded-[10px] p-4 space-y-4"
+          class="bg-[#E8F3EC]/70 dark:bg-[#1C2E24]/60 border border-[#1B7F4B]/40 dark:border-[#34D399]/40 rounded-[10px] p-5 space-y-4"
         >
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#14532d]/20 dark:border-[#4ade80]/20">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#1B7F4B]/20 dark:border-[#34D399]/20">
             <div>
-              <p class="text-xs font-mono font-semibold text-[#14532d] dark:text-[#4ade80]">
-                RESERVE ALTERNATE ROOM · {{ relCourse.courseCode }} ({{ relCourse.courseTitle }})
+              <p class="text-xs font-semibold text-[#1B7F4B] dark:text-[#34D399]">
+                Reserve alternate room · <span class="font-mono">{{ relCourse.courseCode }}</span> ({{ relCourse.courseTitle }})
               </p>
-              <h2 class="text-base font-bold text-[#161917] dark:text-[#eceee9] mt-0.5">
-                Fixed room {{ getRoomCode(relCourse.constantRoomId) }} is unavailable: select replacement room
+              <h2 class="text-lg font-bold text-[#14201A] dark:text-[#EDF3EE] mt-0.5">
+                Fixed room <span class="font-mono">{{ getRoomCode(relCourse.constantRoomId) }}</span> is unavailable — choose a replacement
               </h2>
-              <p class="text-xs text-[#565b56] dark:text-[#9ca39e] mt-0.5">
-                Instructor: {{ relCourse.instructorName }} · {{ relCourse.enrolledStudents }} students · <span class="font-mono">{{ relCourse.scheduleDays }} {{ relCourse.startTime }}-{{ relCourse.endTime }}</span>
+              <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9] mt-1">
+                {{ relCourse.instructorName }} · <span class="font-mono tabular-nums">{{ relCourse.enrolledStudents }}</span> students · <span>{{ crms.formatCourseSchedule12Hour(relCourse.scheduleDays, relCourse.startTime, relCourse.endTime) }}</span>
               </p>
             </div>
 
@@ -145,7 +202,7 @@ import { TermCourseAssignment } from '../models/crms.models';
               <button
                 type="button"
                 (click)="autoAssignRelocation(relCourse)"
-                class="px-3 py-1.5 text-xs font-semibold border border-[#14532d] text-[#14532d] dark:text-[#4ade80] dark:border-[#4ade80] hover:bg-[#e7f3ec] rounded-[6px] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                class="min-h-[40px] px-3.5 py-2 text-xs font-semibold bg-[#1B7F4B] hover:bg-[#16683D] text-white rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
               >
                 <mat-icon class="!w-4 !h-4 !text-[16px]">bolt</mat-icon>
                 <span>Auto-pick best room</span>
@@ -153,16 +210,16 @@ import { TermCourseAssignment } from '../models/crms.models';
               <button
                 type="button"
                 (click)="crms.relocationCourseId.set(null)"
-                class="px-2.5 py-1.5 text-xs font-medium border border-[#dcdcd5] dark:border-[#2c322e] rounded-[6px] hover:bg-[#efefeb] text-[#161917] dark:text-[#eceee9]"
+                class="min-h-[40px] px-3 py-2 text-xs font-medium border border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] rounded-lg hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-[#14201A] dark:text-[#EDF3EE]"
               >
                 Close
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
-              <label for="rel-date" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
+              <label for="rel-date" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
                 Class session date <span class="text-red-700 dark:text-red-400">*</span>
               </label>
               <input
@@ -170,11 +227,11 @@ import { TermCourseAssignment } from '../models/crms.models';
                 type="date"
                 [value]="relocationDate()"
                 (change)="onRelocationDateChange($event)"
-                class="w-full px-3 py-2 rounded-[6px] bg-[#fbfbfa] dark:bg-[#181b19] border border-[#dcdcd5] dark:border-[#2c322e] text-[#161917] dark:text-[#eceee9] font-mono text-xs"
+                class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg bg-white dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] font-mono text-base sm:text-sm"
               />
             </div>
             <div>
-              <label for="rel-reason" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
+              <label for="rel-reason" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
                 Note for enrolled students
               </label>
               <input
@@ -182,38 +239,36 @@ import { TermCourseAssignment } from '../models/crms.models';
                 type="text"
                 [value]="relocationReason()"
                 (input)="onRelocationReasonChange($event)"
-                class="w-full px-3 py-2 rounded-[6px] bg-[#fbfbfa] dark:bg-[#181b19] border border-[#dcdcd5] dark:border-[#2c322e] text-[#161917] dark:text-[#eceee9] text-xs"
+                class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg bg-white dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] text-base sm:text-sm"
               />
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             @for (rec of relocationRecommendations().slice(0, 3); track rec.room.id) {
               <div
-                class="p-3 rounded-[6px] bg-[#fbfbfa] dark:bg-[#181b19] border flex flex-col justify-between gap-3"
-                [class.border-[#dcdcd5]]="!rec.hasConflict"
-                [class.dark:border-[#2c322e]]="!rec.hasConflict"
+                class="p-4 rounded-lg bg-white dark:bg-[#19221D] border flex flex-col justify-between gap-3"
+                [class.border-[#DDE5E0]]="!rec.hasConflict"
+                [class.dark:border-[#29382F]]="!rec.hasConflict"
                 [class.border-red-700/40]="rec.hasConflict"
                 [class.opacity-60]="rec.hasConflict"
               >
-                <div class="space-y-1 text-xs">
-                  <div class="flex items-center justify-between font-mono">
-                    <span class="font-bold text-[#161917] dark:text-[#eceee9]">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between font-mono text-sm">
+                    <span class="font-bold text-[#14201A] dark:text-[#EDF3EE]">
                       {{ rec.room.code }}
                     </span>
                     <span
-                      class="font-semibold flex items-center gap-1"
-                      [class.text-[#14532d]]="!rec.hasConflict && !crms.darkMode()"
-                      [class.dark:text-[#4ade80]]="!rec.hasConflict && crms.darkMode()"
-                      [class.text-red-700]="rec.hasConflict"
+                      class="text-xs font-semibold"
+                      [class]="rec.hasConflict ? 'text-red-700 dark:text-red-400' : 'text-[#1B7F4B] dark:text-[#34D399]'"
                     >
                       {{ rec.hasConflict ? 'Conflict' : rec.fitScore + '% fit' }}
                     </span>
                   </div>
-                  <p class="font-medium text-[#161917] dark:text-[#eceee9]">
-                    {{ rec.room.name }} ({{ rec.room.capacity }} seats)
+                  <p class="text-sm font-medium text-[#14201A] dark:text-[#EDF3EE]">
+                    {{ rec.room.name }} · {{ rec.room.capacity }} seats
                   </p>
-                  <p class="text-[11px] text-[#565b56] dark:text-[#9ca39e]">
+                  <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
                     {{ rec.hasConflict ? rec.conflictDetails : rec.reasons.join(' · ') }}
                   </p>
                 </div>
@@ -222,7 +277,7 @@ import { TermCourseAssignment } from '../models/crms.models';
                   type="button"
                   [disabled]="rec.hasConflict"
                   (click)="confirmRelocationToRoom(relCourse, rec.room.id, false)"
-                  class="w-full py-1.5 px-3 text-xs font-semibold rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] hover:bg-[#efefeb] text-[#161917] dark:text-[#eceee9] disabled:opacity-40"
+                  class="w-full min-h-[40px] py-2 px-3 text-xs font-semibold rounded-lg border border-[#DDE5E0] dark:border-[#29382F] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-[#14201A] dark:text-[#EDF3EE] disabled:opacity-40"
                 >
                   {{ rec.hasConflict ? 'Unavailable' : 'Select ' + rec.room.code }}
                 </button>
@@ -232,21 +287,21 @@ import { TermCourseAssignment } from '../models/crms.models';
         </section>
       }
 
-      <!-- Master Course Schedule: Clean 4-Column Table (No Horizontal Scrollbar) -->
-      <div class="bg-[#fbfbfa] dark:bg-[#181b19] border border-[#dcdcd5] dark:border-[#2c322e] rounded-[10px] overflow-hidden">
+      @if (activeTab() === 'courses') {
+      <!-- Master Course Schedule: Clean 4-Column Table -->
+      <div class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] overflow-hidden">
         @if (sortedAndFilteredCourses().length === 0) {
-          <!-- Friendly Empty State -->
-          <div class="p-10 text-center space-y-2">
-            <p class="text-sm font-semibold text-[#161917] dark:text-[#eceee9]">
+          <div class="p-10 text-center space-y-2.5">
+            <p class="text-base font-semibold text-[#14201A] dark:text-[#EDF3EE]">
               No courses match your active filter
             </p>
-            <p class="text-xs text-[#565b56] dark:text-[#9ca39e]">
-              Try searching with a different keyword or resetting your schedule filter.
+            <p class="text-sm text-[#4B5A52] dark:text-[#A3B3A9]">
+              Try clearing a room tag, searching a different keyword, or switching to All rooms.
             </p>
             <button
               type="button"
               (click)="resetCourseFilters()"
-              class="mt-2 px-3 py-1.5 text-xs font-medium rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] hover:bg-[#efefeb] text-[#161917] dark:text-[#eceee9]"
+              class="mt-2 min-h-[42px] px-4 py-2 text-sm font-medium rounded-lg border border-[#DDE5E0] dark:border-[#29382F] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-[#14201A] dark:text-[#EDF3EE]"
             >
               Reset filters
             </button>
@@ -254,93 +309,111 @@ import { TermCourseAssignment } from '../models/crms.models';
         } @else {
           <!-- Desktop 4-Column Table -->
           <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead class="bg-[#f6f6f3] dark:bg-[#121413] border-b border-[#dcdcd5] dark:border-[#2c322e] text-[#565b56] dark:text-[#9ca39e]">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="bg-[#F7F9F8] dark:bg-[#121815] border-b border-[#DDE5E0] dark:border-[#29382F] text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
                 <tr>
-                  <!-- Column 1: Course (Item) -->
-                  <th class="py-3 px-4 font-semibold">Course &amp; class</th>
-                  <!-- Column 2: Fixed Room -->
-                  <th class="py-3 px-4 font-semibold">Fixed room</th>
-                  <!-- Column 3: Room Status -->
-                  <th class="py-3 px-4 font-semibold">Room status</th>
-                  <!-- Column 4: Action -->
-                  <th class="py-3 px-4 font-semibold text-right">Action</th>
+                  <th class="py-3.5 px-4 font-semibold">Course &amp; class</th>
+                  <th class="py-3.5 px-4 font-semibold">Fixed room</th>
+                  <th class="py-3.5 px-4 font-semibold">Room status</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Action</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[#dcdcd5] dark:divide-[#2c322e]">
+              <tbody class="divide-y divide-[#DDE5E0] dark:divide-[#29382F]">
                 @for (course of pagedCourses(); track course.id) {
                   @let constRoom = crms.getRoomById(course.constantRoomId);
                   @let relRoom = crms.getRoomById(course.relocatedRoomId);
                   @let isRoomDown = constRoom && constRoom.availabilityState !== 'Operational';
                   <tr
+                    tabindex="0"
                     (click)="selectedCourseDetails.set(course)"
-                    class="h-14 hover:bg-[#efefeb]/60 dark:hover:bg-[#202422]/60 transition-colors cursor-pointer"
+                    (keydown.enter)="selectedCourseDetails.set(course)"
+                    (keydown.space)="$event.preventDefault(); selectedCourseDetails.set(course)"
+                    class="min-h-[64px] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] transition-colors cursor-pointer"
                   >
-                    <!-- Col 1: Course info with monospace code and schedule -->
-                    <td class="py-2.5 px-4 align-middle">
+                    <td class="py-3.5 px-4 align-middle">
                       <div class="flex items-center gap-2">
-                        <span class="font-mono font-bold text-[#161917] dark:text-[#eceee9] shrink-0">{{ course.courseCode }}</span>
-                        <span class="font-medium text-[#161917] dark:text-[#eceee9] line-clamp-2 max-w-[240px]" [title]="course.courseTitle">{{ course.courseTitle }}</span>
+                        <span class="font-mono text-xs font-bold text-[#1B7F4B] dark:text-[#34D399] shrink-0">{{ course.courseCode }}</span>
+                        <span class="font-semibold text-[#14201A] dark:text-[#EDF3EE] line-clamp-1 max-w-[260px]" [title]="course.courseTitle">{{ course.courseTitle }}</span>
                       </div>
-                      <div class="text-[11px] text-[#565b56] dark:text-[#9ca39e] mt-0.5">
+                      <div class="text-xs text-[#4B5A52] dark:text-[#A3B3A9] mt-1">
                         {{ course.instructorName }} · <span>{{ crms.formatCourseSchedule12Hour(course.scheduleDays, course.startTime, course.endTime) }}</span> · <span class="font-mono tabular-nums">{{ course.enrolledStudents }}</span> students
                       </div>
                     </td>
 
-                    <!-- Col 2: Fixed Room (Monospace code, sans room name) -->
-                    <td class="py-2.5 px-4 align-middle">
-                      <div class="font-mono font-bold text-[#161917] dark:text-[#eceee9]">
+                    <td class="py-3.5 px-4 align-middle">
+                      <div class="font-mono text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE]">
                         {{ constRoom?.code }}
                       </div>
-                      <div class="font-sans text-[11px] text-[#565b56] dark:text-[#9ca39e] line-clamp-2 max-w-[200px]" [title]="constRoom?.name">
+                      <div class="text-xs text-[#4B5A52] dark:text-[#A3B3A9] line-clamp-1 max-w-[220px] mt-0.5" [title]="constRoom?.name">
                         {{ constRoom?.name }}
                       </div>
+                      @if (constRoom && constRoom.tags.length > 0) {
+                        <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-xs">
+                          @for (tag of constRoom.tags; track tag; let last = $last) {
+                            <button
+                              type="button"
+                              (click)="$event.stopPropagation(); toggleTag(tag)"
+                              [attr.aria-pressed]="isTagSelected(tag)"
+                              [attr.title]="'Filter by ' + tag"
+                              class="transition-colors cursor-pointer hover:underline"
+                              [class]="
+                                isTagSelected(tag)
+                                  ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold underline'
+                                  : 'text-[#4B5A52] dark:text-[#A3B3A9] hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+                              "
+                            >
+                              {{ tag }}
+                            </button>
+                            @if (!last) {
+                              <span class="text-[#DDE5E0] dark:text-[#29382F]" aria-hidden="true">·</span>
+                            }
+                          }
+                        </div>
+                      }
                     </td>
 
-                    <!-- Col 3: Room Status with Icon + Neutral Text (Color on icon only) -->
-                    <td class="py-2.5 px-4 align-middle whitespace-nowrap">
+                    <td class="py-3.5 px-4 align-middle whitespace-nowrap">
                       @if (course.relocatedRoomId && relRoom) {
-                        <span class="inline-flex items-center gap-1.5 text-xs text-[#14201A] dark:text-[#EDF3EE]">
-                          <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B45309]">swap_horiz</mat-icon>
+                        <span class="inline-flex items-center gap-1.5 text-sm text-[#14201A] dark:text-[#EDF3EE]">
+                          <mat-icon class="!w-4 !h-4 !text-[18px] text-[#B45309]">swap_horiz</mat-icon>
                           <span>Relocated to <span class="font-mono font-medium">{{ relRoom.code }}</span></span>
                         </span>
                       } @else if (isRoomDown) {
-                        <span class="inline-flex items-center gap-1.5 text-xs text-[#14201A] dark:text-[#EDF3EE]">
-                          <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B91C1C]">build_circle</mat-icon>
+                        <span class="inline-flex items-center gap-1.5 text-sm text-[#14201A] dark:text-[#EDF3EE]">
+                          <mat-icon class="!w-4 !h-4 !text-[18px] text-[#B91C1C]">build_circle</mat-icon>
                           <span>Room offline</span>
                         </span>
                       } @else {
-                        <span class="inline-flex items-center gap-1.5 text-xs text-[#14201A] dark:text-[#EDF3EE]">
-                          <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">check_circle</mat-icon>
+                        <span class="inline-flex items-center gap-1.5 text-sm text-[#14201A] dark:text-[#EDF3EE]">
+                          <mat-icon class="!w-4 !h-4 !text-[18px] text-[#1B7F4B]">check_circle</mat-icon>
                           <span>Room ready</span>
                         </span>
                       }
                     </td>
 
-                    <!-- Col 4: Action (Compact Neutral Button, no duplicate details button) -->
-                    <td class="py-2.5 px-4 align-middle text-right whitespace-nowrap" (click)="$event.stopPropagation()">
-                      <div class="inline-flex items-center justify-end gap-1.5">
+                    <td class="py-3.5 px-4 align-middle text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-2">
                         @if (isRoomDown && !course.relocatedRoomId) {
                           <button
                             type="button"
-                            (click)="openRelocationModal(course)"
-                            class="h-[30px] px-2.5 text-xs font-medium rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] text-[#161917] dark:text-[#eceee9] hover:bg-[#efefeb] dark:hover:bg-[#222624] inline-flex items-center gap-1"
+                            (click)="$event.stopPropagation(); openRelocationModal(course)"
+                            class="min-h-[36px] px-3 text-xs font-semibold rounded-lg border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] inline-flex items-center gap-1.5"
                           >
-                            <mat-icon class="!w-3.5 !h-3.5 !text-[14px]">swap_horiz</mat-icon>
-                            <span>Find alternate room</span>
+                            <mat-icon class="!w-4 !h-4 !text-[16px]">swap_horiz</mat-icon>
+                            <span>Find alternate</span>
                           </button>
                         } @else if (course.relocatedRoomId) {
                           <button
                             type="button"
-                            (click)="openRelocationModal(course)"
-                            class="h-[30px] px-2.5 text-xs font-medium border border-[#dcdcd5] dark:border-[#2c322e] rounded-[6px] hover:bg-[#efefeb] text-[#161917] dark:text-[#eceee9] inline-flex items-center gap-1"
+                            (click)="$event.stopPropagation(); openRelocationModal(course)"
+                            class="min-h-[36px] px-3 text-xs font-medium border border-[#DDE5E0] dark:border-[#29382F] rounded-lg hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-[#14201A] dark:text-[#EDF3EE]"
                           >
-                            <span>Change</span>
+                            Change
                           </button>
                           <button
                             type="button"
-                            (click)="crms.clearCourseRelocation(course.id)"
-                            class="h-[30px] px-2 text-xs font-medium text-[#565b56] dark:text-[#9ca39e] hover:underline"
+                            (click)="$event.stopPropagation(); crms.clearCourseRelocation(course.id)"
+                            class="min-h-[36px] px-2 text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9] hover:underline"
                           >
                             Restore
                           </button>
@@ -353,8 +426,8 @@ import { TermCourseAssignment } from '../models/crms.models';
             </table>
           </div>
 
-          <!-- Mobile Stacked Card List (Zero Horizontal Scroll on Phones & Small Tablets) -->
-          <div class="block md:hidden divide-y divide-[#dcdcd5] dark:divide-[#2c322e]">
+          <!-- Mobile Stacked Card List -->
+          <div class="block md:hidden divide-y divide-[#DDE5E0] dark:divide-[#29382F]">
             @for (course of pagedCourses(); track course.id) {
               @let constRoom = crms.getRoomById(course.constantRoomId);
               @let relRoom = crms.getRoomById(course.relocatedRoomId);
@@ -364,44 +437,65 @@ import { TermCourseAssignment } from '../models/crms.models';
                 tabindex="0"
                 (click)="selectedCourseDetails.set(course)"
                 (keydown.enter)="selectedCourseDetails.set(course)"
-                (keydown.space)="selectedCourseDetails.set(course)"
-                class="p-3.5 space-y-3 cursor-pointer hover:bg-[#efefeb]/40 dark:hover:bg-[#202422]/40 transition-colors"
+                (keydown.space)="$event.preventDefault(); selectedCourseDetails.set(course)"
+                class="p-4 space-y-3 cursor-pointer hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] transition-colors"
               >
-                <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start justify-between gap-3">
                   <div>
-                    <span class="font-mono font-bold text-xs text-[#14532d] dark:text-[#4ade80]">{{ course.courseCode }}</span>
-                    <h3 class="text-sm font-semibold text-[#161917] dark:text-[#eceee9] leading-snug line-clamp-2" [title]="course.courseTitle">{{ course.courseTitle }}</h3>
-                    <p class="text-xs text-[#565b56] dark:text-[#9ca39e] mt-0.5">
+                    <span class="font-mono font-bold text-xs text-[#1B7F4B] dark:text-[#34D399]">{{ course.courseCode }}</span>
+                    <h3 class="text-base font-semibold text-[#14201A] dark:text-[#EDF3EE] leading-snug mt-0.5">{{ course.courseTitle }}</h3>
+                    <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9] mt-1">
                       {{ course.instructorName }} · <span class="font-mono tabular-nums">{{ course.enrolledStudents }}</span> students
                     </p>
                   </div>
-                  <!-- Room badge -->
                   <div class="shrink-0 text-right">
-                    <span class="inline-block px-2 py-0.5 rounded-[4px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] font-mono font-semibold text-xs text-[#161917] dark:text-[#eceee9]">
+                    <span class="font-mono font-semibold text-sm text-[#14201A] dark:text-[#EDF3EE]">
                       {{ constRoom?.code }}
                     </span>
                   </div>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-[#dcdcd5]/60 dark:border-[#2c322e]/60">
-                  <div class="text-[#565b56] dark:text-[#9ca39e]">
+                @if (constRoom && constRoom.tags.length > 0) {
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                    @for (tag of constRoom.tags; track tag; let last = $last) {
+                      <button
+                        type="button"
+                        (click)="$event.stopPropagation(); toggleTag(tag)"
+                        [attr.aria-pressed]="isTagSelected(tag)"
+                        class="transition-colors hover:underline"
+                        [class]="
+                          isTagSelected(tag)
+                            ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold underline'
+                            : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+                        "
+                      >
+                        {{ tag }}
+                      </button>
+                      @if (!last) {
+                        <span class="text-[#DDE5E0] dark:text-[#29382F]" aria-hidden="true">·</span>
+                      }
+                    }
+                  </div>
+                }
+
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-2.5 border-t border-[#DDE5E0]/70 dark:border-[#29382F]/70">
+                  <div class="text-[#4B5A52] dark:text-[#A3B3A9]">
                     {{ crms.formatCourseSchedule12Hour(course.scheduleDays, course.startTime, course.endTime) }}
                   </div>
 
-                  <!-- Status with icon + neutral text -->
                   <div>
                     @if (course.relocatedRoomId && relRoom) {
-                      <span class="inline-flex items-center gap-1.5 text-xs text-[#14201A] dark:text-[#EDF3EE]">
+                      <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#14201A] dark:text-[#EDF3EE]">
                         <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B45309]">swap_horiz</mat-icon>
-                        <span>Relocated to <span class="font-mono font-medium">{{ relRoom.code }}</span></span>
+                        <span>Relocated to <span class="font-mono">{{ relRoom.code }}</span></span>
                       </span>
                     } @else if (isRoomDown) {
-                      <span class="inline-flex items-center gap-1.5 text-xs text-[#14201A] dark:text-[#EDF3EE]">
+                      <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#14201A] dark:text-[#EDF3EE]">
                         <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B91C1C]">build_circle</mat-icon>
                         <span>Room offline</span>
                       </span>
                     } @else {
-                      <span class="inline-flex items-center gap-1.5 text-xs text-[#14201A] dark:text-[#EDF3EE]">
+                      <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#14201A] dark:text-[#EDF3EE]">
                         <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">check_circle</mat-icon>
                         <span>Room ready</span>
                       </span>
@@ -409,31 +503,30 @@ import { TermCourseAssignment } from '../models/crms.models';
                   </div>
                 </div>
 
-                <!-- Action Button: At least 44px min height for touch -->
                 @if (isRoomDown || course.relocatedRoomId) {
                   <div class="pt-1">
                     @if (isRoomDown && !course.relocatedRoomId) {
                       <button
                         type="button"
-                        (click)="openRelocationModal(course); $event.stopPropagation()"
-                        class="w-full min-h-[44px] px-3 text-xs font-medium rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] text-[#161917] dark:text-[#eceee9] hover:bg-[#efefeb] dark:hover:bg-[#222624] inline-flex items-center justify-center gap-1.5"
+                        (click)="$event.stopPropagation(); openRelocationModal(course)"
+                        class="w-full min-h-[44px] px-3.5 text-sm font-semibold rounded-lg border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] inline-flex items-center justify-center gap-1.5"
                       >
-                        <mat-icon class="!w-4 !h-4 !text-[16px]">swap_horiz</mat-icon>
+                        <mat-icon class="!w-4 !h-4 !text-[18px]">swap_horiz</mat-icon>
                         <span>Find alternate room</span>
                       </button>
                     } @else if (course.relocatedRoomId) {
-                      <div class="grid grid-cols-2 gap-2">
+                      <div class="grid grid-cols-2 gap-2.5">
                         <button
                           type="button"
-                          (click)="openRelocationModal(course); $event.stopPropagation()"
-                          class="min-h-[44px] px-3 text-xs font-medium border border-[#dcdcd5] dark:border-[#2c322e] rounded-[6px] hover:bg-[#efefeb] text-[#161917] dark:text-[#eceee9] inline-flex items-center justify-center gap-1"
+                          (click)="$event.stopPropagation(); openRelocationModal(course)"
+                          class="min-h-[44px] px-3 text-sm font-medium border border-[#DDE5E0] dark:border-[#29382F] rounded-lg hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-[#14201A] dark:text-[#EDF3EE] inline-flex items-center justify-center"
                         >
                           Change
                         </button>
                         <button
                           type="button"
-                          (click)="crms.clearCourseRelocation(course.id); $event.stopPropagation()"
-                          class="min-h-[44px] px-3 text-xs font-medium border border-[#dcdcd5] dark:border-[#2c322e] rounded-[6px] hover:bg-[#efefeb] text-[#565b56] dark:text-[#9ca39e] inline-flex items-center justify-center"
+                          (click)="$event.stopPropagation(); crms.clearCourseRelocation(course.id)"
+                          class="min-h-[44px] px-3 text-sm font-medium border border-[#DDE5E0] dark:border-[#29382F] rounded-lg hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-[#4B5A52] dark:text-[#A3B3A9] inline-flex items-center justify-center"
                         >
                           Restore
                         </button>
@@ -445,26 +538,25 @@ import { TermCourseAssignment } from '../models/crms.models';
             }
           </div>
 
-          <!-- Compact Clean Pagination Footer (Only when > 10 rows) -->
           @if (sortedAndFilteredCourses().length > 10) {
-            <div class="p-3 border-t border-[#dcdcd5] dark:border-[#2c322e] flex items-center justify-end text-xs">
+            <div class="p-3.5 border-t border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-end text-xs">
               <div class="flex items-center gap-2">
                 <button
                   type="button"
                   [disabled]="currentPage() <= 1"
                   (click)="currentPage.set(currentPage() - 1)"
-                  class="px-2.5 py-1 rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] text-[#161917] dark:text-[#eceee9] hover:bg-[#efefeb] disabled:opacity-40"
+                  class="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] disabled:opacity-40"
                 >
                   Previous
                 </button>
-                <span class="font-mono tabular-nums text-[#565b56] dark:text-[#9ca39e]">
+                <span class="font-mono tabular-nums text-[#4B5A52] dark:text-[#A3B3A9] px-1">
                   Page {{ currentPage() }} / {{ totalPages() }}
                 </span>
                 <button
                   type="button"
                   [disabled]="currentPage() >= totalPages()"
                   (click)="currentPage.set(currentPage() + 1)"
-                  class="px-2.5 py-1 rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] text-[#161917] dark:text-[#eceee9] hover:bg-[#efefeb] disabled:opacity-40"
+                  class="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] disabled:opacity-40"
                 >
                   Next
                 </button>
@@ -473,13 +565,216 @@ import { TermCourseAssignment } from '../models/crms.models';
           }
         }
       </div>
+      } @else {
+      <!-- Campus Rooms Directory (All Rooms with Tag Filtering) -->
+      <div class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] overflow-hidden">
+        @if (filteredRooms().length === 0) {
+          <div class="p-10 text-center space-y-2.5">
+            <p class="text-base font-semibold text-[#14201A] dark:text-[#EDF3EE]">
+              No campus rooms match your active filters
+            </p>
+            <p class="text-sm text-[#4B5A52] dark:text-[#A3B3A9]">
+              Try removing a selected room tag or clearing your search query.
+            </p>
+            <button
+              type="button"
+              (click)="resetCourseFilters()"
+              class="mt-2 min-h-[42px] px-4 py-2 text-sm font-medium rounded-lg border border-[#DDE5E0] dark:border-[#29382F] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-[#14201A] dark:text-[#EDF3EE]"
+            >
+              Reset filters
+            </button>
+          </div>
+        } @else {
+          <!-- Desktop 4-Column Campus Rooms Table -->
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="bg-[#F7F9F8] dark:bg-[#121815] border-b border-[#DDE5E0] dark:border-[#29382F] text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
+                <tr>
+                  <th class="py-3.5 px-4 font-semibold">Room &amp; building</th>
+                  <th class="py-3.5 px-4 font-semibold">Type &amp; tags</th>
+                  <th class="py-3.5 px-4 font-semibold">Capacity &amp; status</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#DDE5E0] dark:divide-[#29382F]">
+                @for (room of filteredRooms(); track room.id) {
+                  <tr class="min-h-[64px] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] transition-colors">
+                    <td class="py-3.5 px-4 align-middle">
+                      <div class="flex items-center gap-2">
+                        <span class="font-mono text-xs font-bold text-[#1B7F4B] dark:text-[#34D399]">{{ room.code }}</span>
+                        <span class="font-semibold text-[#14201A] dark:text-[#EDF3EE]">{{ room.name }}</span>
+                      </div>
+                      <div class="text-xs text-[#4B5A52] dark:text-[#A3B3A9] mt-1">
+                        {{ room.building }} · Floor {{ room.floor }}
+                      </div>
+                    </td>
+
+                    <td class="py-3.5 px-4 align-middle">
+                      <div class="text-sm text-[#14201A] dark:text-[#EDF3EE]">
+                        {{ room.type }} · <span class="font-mono text-xs tabular-nums">₱{{ room.hourlyCostPhp | number }}/hr</span>
+                      </div>
+                      @if (room.tags.length > 0) {
+                        <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-xs">
+                          @for (tag of room.tags; track tag; let last = $last) {
+                            <button
+                              type="button"
+                              (click)="toggleTag(tag)"
+                              [attr.aria-pressed]="isTagSelected(tag)"
+                              [attr.title]="'Filter by ' + tag"
+                              class="transition-colors cursor-pointer hover:underline"
+                              [class]="
+                                isTagSelected(tag)
+                                  ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold underline'
+                                  : 'text-[#4B5A52] dark:text-[#A3B3A9] hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+                              "
+                            >
+                              {{ tag }}
+                            </button>
+                            @if (!last) {
+                              <span class="text-[#DDE5E0] dark:text-[#29382F]" aria-hidden="true">·</span>
+                            }
+                          }
+                        </div>
+                      }
+                    </td>
+
+                    <td class="py-3.5 px-4 align-middle whitespace-nowrap">
+                      <div class="font-mono text-sm tabular-nums text-[#14201A] dark:text-[#EDF3EE]">
+                        {{ room.occupancyCount }}/{{ room.capacity }} seats
+                      </div>
+                      <div class="mt-1">
+                        @if (room.availabilityState === 'Operational') {
+                          <span class="inline-flex items-center gap-1.5 text-xs text-[#14201A] dark:text-[#EDF3EE]">
+                            <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">check_circle</mat-icon>
+                            <span>Operational</span>
+                          </span>
+                        } @else {
+                          <span class="inline-flex items-center gap-1.5 text-xs text-[#14201A] dark:text-[#EDF3EE]">
+                            <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B91C1C]">build_circle</mat-icon>
+                            <span>Under maintenance</span>
+                          </span>
+                        }
+                      </div>
+                    </td>
+
+                    <td class="py-3.5 px-4 align-middle text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          (click)="openRoomOnFloorplan(room)"
+                          class="min-h-[36px] px-3 text-xs font-medium rounded-lg border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] inline-flex items-center gap-1.5"
+                        >
+                          <mat-icon class="!w-4 !h-4 !text-[16px]">map</mat-icon>
+                          <span>Floorplan</span>
+                        </button>
+                        @if (room.availabilityState === 'Operational') {
+                          <button
+                            type="button"
+                            (click)="reserveRoom(room)"
+                            class="min-h-[36px] px-3.5 text-xs font-semibold rounded-lg bg-[#1B7F4B] hover:bg-[#16683D] text-white inline-flex items-center gap-1.5 transition-colors"
+                          >
+                            <mat-icon class="!w-4 !h-4 !text-[16px]">event_available</mat-icon>
+                            <span>Reserve</span>
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Campus Rooms Card List -->
+          <div class="block md:hidden divide-y divide-[#DDE5E0] dark:divide-[#29382F]">
+            @for (room of filteredRooms(); track room.id) {
+              <div class="p-4 space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="font-mono font-bold text-xs text-[#1B7F4B] dark:text-[#34D399]">{{ room.code }}</div>
+                    <h3 class="text-base font-semibold text-[#14201A] dark:text-[#EDF3EE] mt-0.5">{{ room.name }}</h3>
+                    <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                      {{ room.building }} · Floor {{ room.floor }} · {{ room.type }}
+                    </p>
+                  </div>
+                  <span class="font-mono text-xs font-semibold tabular-nums text-[#14201A] dark:text-[#EDF3EE] shrink-0">
+                    {{ room.capacity }} seats
+                  </span>
+                </div>
+
+                @if (room.tags.length > 0) {
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                    @for (tag of room.tags; track tag; let last = $last) {
+                      <button
+                        type="button"
+                        (click)="toggleTag(tag)"
+                        [attr.aria-pressed]="isTagSelected(tag)"
+                        class="transition-colors hover:underline"
+                        [class]="
+                          isTagSelected(tag)
+                            ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold underline'
+                            : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+                        "
+                      >
+                        {{ tag }}
+                      </button>
+                      @if (!last) {
+                        <span class="text-[#DDE5E0] dark:text-[#29382F]" aria-hidden="true">·</span>
+                      }
+                    }
+                  </div>
+                }
+
+                <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DDE5E0]/70 dark:border-[#29382F]/70 text-xs">
+                  @if (room.availabilityState === 'Operational') {
+                    <span class="inline-flex items-center gap-1.5 font-medium text-[#14201A] dark:text-[#EDF3EE]">
+                      <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">check_circle</mat-icon>
+                      <span>Operational</span>
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1.5 font-medium text-[#14201A] dark:text-[#EDF3EE]">
+                      <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B91C1C]">build_circle</mat-icon>
+                      <span>Under maintenance</span>
+                    </span>
+                  }
+                  <span class="font-mono tabular-nums text-[#4B5A52] dark:text-[#A3B3A9]">
+                    ₱{{ room.hourlyCostPhp | number }}/hr
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    (click)="openRoomOnFloorplan(room)"
+                    class="min-h-[44px] px-3 text-sm font-medium rounded-lg border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] inline-flex items-center justify-center gap-1.5"
+                    [class.col-span-2]="room.availabilityState !== 'Operational'"
+                  >
+                    <mat-icon class="!w-4 !h-4 !text-[18px]">map</mat-icon>
+                    <span>Floorplan</span>
+                  </button>
+                  @if (room.availabilityState === 'Operational') {
+                    <button
+                      type="button"
+                      (click)="reserveRoom(room)"
+                      class="min-h-[44px] px-3 text-sm font-semibold rounded-lg bg-[#1B7F4B] hover:bg-[#16683D] text-white inline-flex items-center justify-center gap-1.5"
+                    >
+                      <mat-icon class="!w-4 !h-4 !text-[18px]">event_available</mat-icon>
+                      <span>Reserve</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+      }
 
       <!-- ============================================================== -->
       <!-- SLIDE-OVER RIGHT DRAWER: ASSIGN FIXED ROOM (Task-First Layout) -->
       <!-- ============================================================== -->
       @if (assignDrawerOpen()) {
         <div class="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="assign-drawer-title">
-          <!-- Backdrop -->
           <button
             type="button"
             aria-label="Close drawer"
@@ -487,168 +782,184 @@ import { TermCourseAssignment } from '../models/crms.models';
             class="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity w-full h-full cursor-default"
           ></button>
 
-          <div class="fixed inset-y-0 right-0 pl-0 sm:pl-10 max-w-full flex w-full sm:w-auto">
-            <div class="w-full sm:w-screen sm:max-w-md bg-[#fbfbfa] dark:bg-[#181b19] border-l border-[#dcdcd5] dark:border-[#2c322e] shadow-xl p-4 sm:p-5 flex flex-col justify-between overflow-y-auto min-h-full">
-              <div class="space-y-4">
-                <div class="flex items-center justify-between pb-3 border-b border-[#dcdcd5] dark:border-[#2c322e]">
+          <div class="fixed inset-x-0 bottom-0 sm:inset-y-0 sm:left-auto sm:right-0 sm:pl-10 max-w-full flex w-full sm:w-auto max-h-[92dvh] sm:max-h-full">
+            <form
+              [formGroup]="termCourseForm"
+              (ngSubmit)="submitNewTermCourse()"
+              class="w-full sm:w-screen sm:max-w-md bg-white dark:bg-[#19221D] border-t sm:border-t-0 sm:border-l border-[#DDE5E0] dark:border-[#29382F] rounded-t-2xl sm:rounded-none shadow-2xl flex flex-col max-h-[92dvh] sm:h-full"
+            >
+              <div class="px-5 pt-3 pb-4 sm:pt-5 border-b border-[#DDE5E0] dark:border-[#29382F] shrink-0">
+                <div class="w-10 h-1.5 rounded-full bg-[#CBD5D0] dark:bg-[#3A4D42] mx-auto mb-3 sm:hidden" aria-hidden="true"></div>
+                <div class="flex items-start justify-between gap-3">
                   <div>
-                    <h2 id="assign-drawer-title" class="text-base font-bold text-[#161917] dark:text-[#eceee9]">
+                    <h2 id="assign-drawer-title" class="text-lg font-bold text-[#14201A] dark:text-[#EDF3EE]">
                       Assign fixed room for course
                     </h2>
-                    <p class="text-xs text-[#565b56] dark:text-[#9ca39e] mt-0.5">
-                      Lock a standard campus room for a course in {{ crms.currentTerm() }}.
+                    <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                      Lock a standard campus room for {{ crms.currentTerm() }}.
                     </p>
                   </div>
                   <button
                     type="button"
                     (click)="assignDrawerOpen.set(false)"
                     aria-label="Close drawer"
-                    class="p-2 sm:p-1 rounded-[6px] hover:bg-[#efefeb] dark:hover:bg-[#222624] text-[#565b56] hover:text-[#161917]"
+                    class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-[#4B5A52] dark:text-[#A3B3A9]"
                   >
                     <mat-icon class="!w-5 !h-5 !text-[20px]">close</mat-icon>
                   </button>
                 </div>
+              </div>
 
+              <div class="p-5 space-y-4 overflow-y-auto flex-1 text-sm">
                 @if (courseFormError()) {
-                  <div role="alert" class="p-3 rounded-[6px] bg-red-50 dark:bg-red-950/50 border border-red-700/40 text-xs text-red-900 dark:text-red-200 flex items-start gap-2">
+                  <div role="alert" class="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-700/40 text-xs text-red-900 dark:text-red-200 flex items-start gap-2">
                     <mat-icon class="!w-4 !h-4 !text-[16px] shrink-0 mt-0.5">error_outline</mat-icon>
                     <span>{{ courseFormError() }}</span>
                   </div>
                 }
 
-                <!-- Live Conflict Warning -->
                 @if (liveTermCourseConflict(); as conflictMsg) {
-                  <div role="status" class="p-3 rounded-[6px] bg-amber-50 dark:bg-amber-950/50 border border-amber-700/40 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
+                  <div role="status" class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-700/40 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
                     <mat-icon class="!w-4 !h-4 !text-[16px] shrink-0 mt-0.5">warning_amber</mat-icon>
                     <span>{{ conflictMsg }}</span>
                   </div>
                 }
 
-                <form [formGroup]="termCourseForm" (ngSubmit)="submitNewTermCourse()" class="space-y-3.5 text-xs">
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label for="tc-code" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
-                        Course code <span class="text-red-700 dark:text-red-400">*</span>
-                      </label>
-                      <input
-                        id="tc-code"
-                        type="text"
-                        formControlName="courseCode"
-                        class="w-full px-3 py-2.5 sm:py-2 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] font-mono text-base sm:text-xs text-[#161917] dark:text-[#eceee9]"
-                      />
-                    </div>
-                    <div>
-                      <label for="tc-size" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
-                        Students <span class="text-red-700 dark:text-red-400">*</span>
-                      </label>
-                      <input
-                        id="tc-size"
-                        type="number"
-                        formControlName="enrolledStudents"
-                        class="w-full px-3 py-2.5 sm:py-2 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] font-mono tabular-nums text-base sm:text-xs text-[#161917] dark:text-[#eceee9]"
-                      />
-                    </div>
-                  </div>
-
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label for="tc-title" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
-                      Course title <span class="text-red-700 dark:text-red-400">*</span>
+                    <label for="tc-code" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                      Course code <span class="text-red-700 dark:text-red-400">*</span>
                     </label>
                     <input
-                      id="tc-title"
+                      id="tc-code"
                       type="text"
-                      formControlName="courseTitle"
-                      class="w-full px-3 py-2.5 sm:py-2 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] text-base sm:text-xs text-[#161917] dark:text-[#eceee9]"
+                      formControlName="courseCode"
+                      class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono text-base sm:text-sm text-[#14201A] dark:text-[#EDF3EE] focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30"
                     />
+                    @if (termCourseForm.controls.courseCode.invalid && termCourseForm.controls.courseCode.touched) {
+                      <p class="text-xs text-red-700 dark:text-red-400 mt-1">Course code is required.</p>
+                    }
                   </div>
-
                   <div>
-                    <label for="tc-inst" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
-                      Instructor <span class="text-red-700 dark:text-red-400">*</span>
+                    <label for="tc-size" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                      Students <span class="text-red-700 dark:text-red-400">*</span>
                     </label>
                     <input
-                      id="tc-inst"
-                      type="text"
-                      formControlName="instructorName"
-                      class="w-full px-3 py-2.5 sm:py-2 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] text-base sm:text-xs text-[#161917] dark:text-[#eceee9]"
+                      id="tc-size"
+                      type="number"
+                      formControlName="enrolledStudents"
+                      class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono tabular-nums text-base sm:text-sm text-[#14201A] dark:text-[#EDF3EE] focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30"
                     />
+                    @if (termCourseForm.controls.enrolledStudents.invalid && termCourseForm.controls.enrolledStudents.touched) {
+                      <p class="text-xs text-red-700 dark:text-red-400 mt-1">Minimum 5 students.</p>
+                    }
                   </div>
+                </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <div>
-                      <label for="tc-days" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
-                        Days <span class="text-red-700 dark:text-red-400">*</span>
-                      </label>
-                      <select
-                        id="tc-days"
-                        formControlName="scheduleDays"
-                        class="w-full px-2.5 py-2.5 sm:py-2 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] text-base sm:text-xs text-[#161917] dark:text-[#eceee9]"
-                      >
-                        <option value="MWF">MWF</option>
-                        <option value="TTh">TTh</option>
-                        <option value="Sat">Sat</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label for="tc-start" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
-                        Start <span class="text-red-700 dark:text-red-400">*</span>
-                      </label>
-                      <input
-                        id="tc-start"
-                        type="time"
-                        formControlName="startTime"
-                        class="w-full min-w-[120px] px-2 py-2.5 sm:py-2 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] font-mono text-base sm:text-xs text-[#161917] dark:text-[#eceee9]"
-                      />
-                    </div>
-                    <div>
-                      <label for="tc-end" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
-                        End <span class="text-red-700 dark:text-red-400">*</span>
-                      </label>
-                      <input
-                        id="tc-end"
-                        type="time"
-                        formControlName="endTime"
-                        class="w-full min-w-[120px] px-2 py-2.5 sm:py-2 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] font-mono text-base sm:text-xs text-[#161917] dark:text-[#eceee9]"
-                      />
-                    </div>
-                  </div>
+                <div>
+                  <label for="tc-title" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                    Course title <span class="text-red-700 dark:text-red-400">*</span>
+                  </label>
+                  <input
+                    id="tc-title"
+                    type="text"
+                    formControlName="courseTitle"
+                    class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-base sm:text-sm text-[#14201A] dark:text-[#EDF3EE] focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30"
+                  />
+                  @if (termCourseForm.controls.courseTitle.invalid && termCourseForm.controls.courseTitle.touched) {
+                    <p class="text-xs text-red-700 dark:text-red-400 mt-1">Course title is required.</p>
+                  }
+                </div>
 
+                <div>
+                  <label for="tc-inst" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                    Instructor <span class="text-red-700 dark:text-red-400">*</span>
+                  </label>
+                  <input
+                    id="tc-inst"
+                    type="text"
+                    formControlName="instructorName"
+                    class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-base sm:text-sm text-[#14201A] dark:text-[#EDF3EE] focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30"
+                  />
+                  @if (termCourseForm.controls.instructorName.invalid && termCourseForm.controls.instructorName.touched) {
+                    <p class="text-xs text-red-700 dark:text-red-400 mt-1">Instructor name is required.</p>
+                  }
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label for="tc-room" class="block font-semibold text-[#161917] dark:text-[#eceee9] mb-1">
-                      Fixed room <span class="text-red-700 dark:text-red-400">*</span>
+                    <label for="tc-days" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                      Days <span class="text-red-700 dark:text-red-400">*</span>
                     </label>
                     <select
-                      id="tc-room"
-                      formControlName="constantRoomId"
-                      class="w-full px-3 py-2.5 sm:py-2 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] text-base sm:text-xs text-[#161917] dark:text-[#eceee9]"
+                      id="tc-days"
+                      formControlName="scheduleDays"
+                      class="w-full min-h-[44px] sm:min-h-[40px] px-2.5 py-2 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-base sm:text-sm text-[#14201A] dark:text-[#EDF3EE] focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30"
                     >
-                      @for (rm of crms.rooms(); track rm.id) {
-                        <option [value]="rm.id">
-                          {{ rm.code }} · {{ rm.name }} ({{ rm.capacity }} seats)
-                        </option>
-                      }
+                      <option value="MWF">MWF</option>
+                      <option value="TTh">TTh</option>
+                      <option value="Sat">Sat</option>
                     </select>
                   </div>
-
-                  <div class="pt-3 border-t border-[#dcdcd5] dark:border-[#2c322e] flex items-center justify-end gap-2 sticky bottom-0 bg-[#fbfbfa] dark:bg-[#181b19] py-2">
-                    <button
-                      type="button"
-                      (click)="assignDrawerOpen.set(false)"
-                      class="min-h-[44px] px-3.5 py-2 rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] text-[#161917] dark:text-[#eceee9] hover:bg-[#efefeb]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      [disabled]="!!liveTermCourseConflict()"
-                      class="min-h-[44px] px-4 py-2 font-semibold rounded-[6px] bg-[#14532d] hover:bg-[#166534] disabled:opacity-40 text-white transition-colors"
-                    >
-                      Save fixed room
-                    </button>
+                  <div>
+                    <label for="tc-start" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                      Start <span class="text-red-700 dark:text-red-400">*</span>
+                    </label>
+                    <input
+                      id="tc-start"
+                      type="time"
+                      formControlName="startTime"
+                      class="w-full min-w-[115px] min-h-[44px] sm:min-h-[40px] px-2.5 py-2 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono text-base sm:text-sm text-[#14201A] dark:text-[#EDF3EE] focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30"
+                    />
                   </div>
-                </form>
+                  <div>
+                    <label for="tc-end" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                      End <span class="text-red-700 dark:text-red-400">*</span>
+                    </label>
+                    <input
+                      id="tc-end"
+                      type="time"
+                      formControlName="endTime"
+                      class="w-full min-w-[115px] min-h-[44px] sm:min-h-[40px] px-2.5 py-2 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono text-base sm:text-sm text-[#14201A] dark:text-[#EDF3EE] focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="tc-room" class="block text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                    Fixed room <span class="text-red-700 dark:text-red-400">*</span>
+                  </label>
+                  <select
+                    id="tc-room"
+                    formControlName="constantRoomId"
+                    class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-base sm:text-sm text-[#14201A] dark:text-[#EDF3EE] focus:outline-none focus:ring-2 focus:ring-[#1B7F4B]/30"
+                  >
+                    @for (rm of crms.rooms(); track rm.id) {
+                      <option [value]="rm.id">
+                        {{ rm.code }} · {{ rm.name }} ({{ rm.capacity }} seats)
+                      </option>
+                    }
+                  </select>
+                </div>
               </div>
-            </div>
+
+              <div class="px-5 py-3.5 border-t border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-end gap-2.5 bg-white dark:bg-[#19221D] shrink-0">
+                <button
+                  type="button"
+                  (click)="assignDrawerOpen.set(false)"
+                  class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-lg border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  [disabled]="!!liveTermCourseConflict()"
+                  class="min-h-[44px] px-4 py-2 text-sm font-semibold rounded-lg bg-[#1B7F4B] hover:bg-[#16683D] disabled:opacity-40 text-white transition-colors"
+                >
+                  Save fixed room
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       }
@@ -665,15 +976,16 @@ import { TermCourseAssignment } from '../models/crms.models';
             class="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity w-full h-full cursor-default"
           ></button>
 
-          <div class="fixed inset-y-0 right-0 pl-0 sm:pl-10 max-w-full flex w-full sm:w-auto">
-            <div class="w-full sm:w-screen sm:max-w-md bg-[#fbfbfa] dark:bg-[#181b19] border-l border-[#dcdcd5] dark:border-[#2c322e] shadow-xl p-4 sm:p-5 flex flex-col justify-between overflow-y-auto min-h-full">
-              <div class="space-y-4">
-                <div class="flex items-center justify-between pb-3 border-b border-[#dcdcd5] dark:border-[#2c322e]">
+          <div class="fixed inset-x-0 bottom-0 sm:inset-y-0 sm:left-auto sm:right-0 sm:pl-10 max-w-full flex w-full sm:w-auto max-h-[90dvh] sm:max-h-full">
+            <div class="w-full sm:w-screen sm:max-w-md bg-white dark:bg-[#19221D] border-t sm:border-t-0 sm:border-l border-[#DDE5E0] dark:border-[#29382F] rounded-t-2xl sm:rounded-none shadow-2xl flex flex-col max-h-[90dvh] sm:h-full">
+              <div class="px-5 pt-3 pb-4 sm:pt-5 border-b border-[#DDE5E0] dark:border-[#29382F] shrink-0">
+                <div class="w-10 h-1.5 rounded-full bg-[#CBD5D0] dark:bg-[#3A4D42] mx-auto mb-3 sm:hidden" aria-hidden="true"></div>
+                <div class="flex items-start justify-between gap-3">
                   <div>
-                    <span class="font-mono text-xs font-bold text-[#14532d] dark:text-[#4ade80]">
+                    <span class="font-mono text-xs font-bold text-[#1B7F4B] dark:text-[#34D399]">
                       {{ course.courseCode }}
                     </span>
-                    <h2 id="details-drawer-title" class="text-base font-bold text-[#161917] dark:text-[#eceee9]">
+                    <h2 id="details-drawer-title" class="text-lg font-bold text-[#14201A] dark:text-[#EDF3EE] mt-0.5">
                       {{ course.courseTitle }}
                     </h2>
                   </div>
@@ -681,75 +993,97 @@ import { TermCourseAssignment } from '../models/crms.models';
                     type="button"
                     (click)="selectedCourseDetails.set(null)"
                     aria-label="Close details"
-                    class="p-1 rounded-[6px] hover:bg-[#efefeb] dark:hover:bg-[#222624]"
+                    class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-[#4B5A52] dark:text-[#A3B3A9]"
                   >
                     <mat-icon class="!w-5 !h-5 !text-[20px]">close</mat-icon>
                   </button>
                 </div>
+              </div>
 
-                <div class="space-y-3 text-xs">
-                  <div class="p-3 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] space-y-1">
-                    <span class="text-[#565b56] dark:text-[#9ca39e]">Assigned instructor</span>
-                    <div class="font-semibold text-[#161917] dark:text-[#eceee9]">{{ course.instructorName }}</div>
-                    <div class="text-[11px] text-[#565b56] dark:text-[#9ca39e]">{{ course.department }}</div>
-                  </div>
+              <div class="p-5 space-y-3.5 overflow-y-auto flex-1 text-sm">
+                <div class="p-3.5 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] space-y-1">
+                  <span class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Assigned instructor</span>
+                  <div class="font-semibold text-[#14201A] dark:text-[#EDF3EE]">{{ course.instructorName }}</div>
+                  <div class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">{{ course.department }}</div>
+                </div>
 
-                  <div class="grid grid-cols-2 gap-3">
-                    <div class="p-3 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] space-y-1">
-                      <span class="text-[#565b56] dark:text-[#9ca39e]">Weekly schedule</span>
-                      <div class="font-mono font-bold text-[#161917] dark:text-[#eceee9]">
-                        {{ course.scheduleDays }}
-                      </div>
-                      <div class="font-mono text-[11px] text-[#565b56] dark:text-[#9ca39e]">
-                        {{ course.startTime }} - {{ course.endTime }}
-                      </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] space-y-1">
+                    <span class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Weekly schedule</span>
+                    <div class="font-semibold text-[#14201A] dark:text-[#EDF3EE]">
+                      {{ course.scheduleDays }}
                     </div>
-
-                    <div class="p-3 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] space-y-1">
-                      <span class="text-[#565b56] dark:text-[#9ca39e]">Class size</span>
-                      <div class="font-mono font-bold text-[#161917] dark:text-[#eceee9]">
-                        {{ course.enrolledStudents }}
-                      </div>
-                      <div class="text-[11px] text-[#565b56] dark:text-[#9ca39e]">Enrolled students</div>
+                    <div class="font-mono text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
+                      {{ crms.formatTimeRange12Hour(course.startTime + '-' + course.endTime) }}
                     </div>
                   </div>
 
-                  <div class="p-3 rounded-[6px] bg-[#f6f6f3] dark:bg-[#121413] border border-[#dcdcd5] dark:border-[#2c322e] space-y-1.5">
-                    <span class="text-[#565b56] dark:text-[#9ca39e]">Fixed room status</span>
-                    <div class="flex items-center justify-between font-mono">
-                      <span class="font-bold text-[#161917] dark:text-[#eceee9]">{{ r?.code }}</span>
-                      <span class="text-[11px] text-[#565b56] dark:text-[#9ca39e]">{{ r?.capacity }} seats</span>
+                  <div class="p-3.5 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] space-y-1">
+                    <span class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Class size</span>
+                    <div class="font-mono text-base font-bold text-[#14201A] dark:text-[#EDF3EE] tabular-nums">
+                      {{ course.enrolledStudents }}
                     </div>
-                    <div class="text-[#565b56] dark:text-[#9ca39e]">{{ r?.name }}</div>
+                    <div class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Enrolled students</div>
+                  </div>
+                </div>
 
-                    @if (r?.availabilityState !== 'Operational') {
-                      <div class="mt-2 p-2 rounded-[4px] bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 flex items-center justify-between">
-                        <span class="font-medium">Room under maintenance</span>
+                <div class="p-3.5 rounded-lg bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] space-y-2">
+                  <span class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Fixed room status</span>
+                  <div class="flex items-center justify-between font-mono">
+                    <span class="font-bold text-[#14201A] dark:text-[#EDF3EE]">{{ r?.code }}</span>
+                    <span class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">{{ r?.capacity }} seats</span>
+                  </div>
+                  <div class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">{{ r?.name }}</div>
+                  @if (r && r.tags.length > 0) {
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs">
+                      @for (tag of r.tags; track tag; let last = $last) {
                         <button
                           type="button"
-                          (click)="selectedCourseDetails.set(null); openRelocationModal(course)"
-                          class="px-2 py-1 text-xs font-semibold bg-red-700 text-white rounded-[4px]"
+                          (click)="toggleTag(tag); selectedCourseDetails.set(null)"
+                          [attr.aria-pressed]="isTagSelected(tag)"
+                          class="transition-colors cursor-pointer hover:underline"
+                          [class]="
+                            isTagSelected(tag)
+                              ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold underline'
+                              : 'text-[#4B5A52] dark:text-[#A3B3A9] hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+                          "
                         >
-                          Reserve alternate
+                          {{ tag }}
                         </button>
-                      </div>
-                    } @else if (course.relocatedRoomId && rel) {
-                      <div class="mt-2 p-2 rounded-[4px] bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200">
-                        <span>Relocated to <span class="font-mono font-bold">{{ rel.code }}</span></span>
-                      </div>
-                    }
-                  </div>
-                </div>
+                        @if (!last) {
+                          <span class="text-[#DDE5E0] dark:text-[#29382F]" aria-hidden="true">·</span>
+                        }
+                      }
+                    </div>
+                  }
 
-                <div class="pt-3 border-t border-[#dcdcd5] dark:border-[#2c322e]">
-                  <button
-                    type="button"
-                    (click)="selectedCourseDetails.set(null)"
-                    class="w-full py-2 rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] hover:bg-[#efefeb] text-xs font-medium"
-                  >
-                    Close
-                  </button>
+                  @if (r?.availabilityState !== 'Operational') {
+                    <div class="mt-2 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 text-xs text-red-800 dark:text-red-300 flex items-center justify-between gap-2">
+                      <span class="font-medium">Room under maintenance</span>
+                      <button
+                        type="button"
+                        (click)="selectedCourseDetails.set(null); openRelocationModal(course)"
+                        class="min-h-[34px] px-3 py-1 text-xs font-semibold bg-red-700 hover:bg-red-800 text-white rounded-md shrink-0"
+                      >
+                        Reserve alternate
+                      </button>
+                    </div>
+                  } @else if (course.relocatedRoomId && rel) {
+                    <div class="mt-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-xs text-amber-900 dark:text-amber-200">
+                      <span>Relocated to <span class="font-mono font-bold">{{ rel.code }}</span></span>
+                    </div>
+                  }
                 </div>
+              </div>
+
+              <div class="px-5 py-3.5 border-t border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] shrink-0">
+                <button
+                  type="button"
+                  (click)="selectedCourseDetails.set(null)"
+                  class="w-full min-h-[44px] py-2 rounded-lg border border-[#DDE5E0] dark:border-[#29382F] hover:bg-[#F7F9F8] dark:hover:bg-[#1F2A24] text-sm font-medium text-[#14201A] dark:text-[#EDF3EE]"
+                >
+                  Close
+                </button>
               </div>
             </div>
           </div>
@@ -762,16 +1096,39 @@ export class RoomsCoursesView {
   readonly crms = inject(CrmsService);
   private readonly fb = inject(FormBuilder);
 
-  readonly filtersOpen = signal<boolean>(false);
+  readonly activeTab = signal<'courses' | 'rooms'>('courses');
   readonly assignDrawerOpen = signal<boolean>(false);
   readonly selectedCourseDetails = signal<TermCourseAssignment | null>(null);
 
   readonly courseSearch = signal<string>('');
   readonly daysFilter = signal<string>('ALL');
+  readonly selectedTags = signal<string[]>([]);
   readonly sortField = signal<'courseCode' | 'enrolledStudents'>('courseCode');
   readonly sortAsc = signal<boolean>(true);
   readonly currentPage = signal<number>(1);
   readonly pageSize = 6;
+
+  readonly hasActiveFilters = computed(
+    () =>
+      this.daysFilter() !== 'ALL' ||
+      this.courseSearch().trim().length > 0 ||
+      this.selectedTags().length > 0
+  );
+
+  readonly availableTags = computed(() => {
+    const priorityOrder = ['Lab', 'Quiet', 'Collaborative'];
+    const tagSet = new Set<string>();
+    for (const room of this.crms.rooms()) {
+      for (const tag of room.tags) {
+        tagSet.add(tag);
+      }
+    }
+    const prioritized = priorityOrder.filter((t) => tagSet.has(t));
+    const remaining = Array.from(tagSet)
+      .filter((t) => !priorityOrder.includes(t))
+      .sort((a, b) => a.localeCompare(b));
+    return [...prioritized, ...remaining];
+  });
 
   readonly courseFormError = signal<string>('');
 
@@ -808,6 +1165,36 @@ export class RoomsCoursesView {
         constantRoomId: val.constantRoomId || 'RM-102',
       });
     });
+
+    effect(() => {
+      const focusId = this.crms.focusedCourseId();
+      if (!focusId) return;
+      const target = this.crms.termCourses().find((c) => c.id === focusId);
+      if (target) {
+        this.selectedCourseDetails.set(target);
+      }
+      this.crms.focusedCourseId.set(null);
+    });
+
+    effect(() => {
+      const initialTab = this.crms.roomsInitialTab();
+      const initialTags = this.crms.roomsInitialTags();
+      if (initialTab) {
+        this.activeTab.set(initialTab);
+        this.currentPage.set(1);
+        this.crms.roomsInitialTab.set(null);
+      }
+      if (initialTags !== null) {
+        this.selectedTags.set(initialTags);
+        this.currentPage.set(1);
+        this.crms.roomsInitialTags.set(null);
+      }
+    });
+  }
+
+  onEscape(): void {
+    this.selectedCourseDetails.set(null);
+    this.assignDrawerOpen.set(false);
   }
 
   readonly liveTermCourseConflict = computed(() => {
@@ -823,26 +1210,62 @@ export class RoomsCoursesView {
     );
     if (conflict) {
       const rm = this.crms.getRoomById(draft.constantRoomId);
-      return `Double-booking conflict: ${rm?.code || draft.constantRoomId} is already assigned to ${conflict.courseCode} on ${conflict.scheduleDays} ${conflict.startTime}-${conflict.endTime}.`;
+      return `Double-booking conflict: ${rm?.code || draft.constantRoomId} is already assigned to ${conflict.courseCode} on ${this.crms.formatCourseSchedule12Hour(conflict.scheduleDays, conflict.startTime, conflict.endTime)}.`;
     }
     return null;
+  });
+
+  readonly filteredRooms = computed(() => {
+    const q = this.courseSearch().trim().toLowerCase();
+    const activeTags = this.selectedTags();
+
+    return this.crms.rooms().filter((room) => {
+      if (activeTags.length > 0 && !activeTags.every((t) => room.tags.includes(t))) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        room.code.toLowerCase().includes(q) ||
+        room.name.toLowerCase().includes(q) ||
+        room.building.toLowerCase().includes(q) ||
+        room.type.toLowerCase().includes(q) ||
+        room.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    });
   });
 
   readonly sortedAndFilteredCourses = computed(() => {
     const q = this.courseSearch().trim().toLowerCase();
     const dFilter = this.daysFilter();
+    const activeTags = this.selectedTags();
     const field = this.sortField();
     const asc = this.sortAsc();
 
     const filtered = this.crms.termCourses().filter((c) => {
       if (dFilter !== 'ALL' && c.scheduleDays !== dFilter) return false;
+      const constRoom = this.crms.getRoomById(c.constantRoomId);
+      const relRoom = this.crms.getRoomById(c.relocatedRoomId);
+
+      if (activeTags.length > 0) {
+        const matchesConst =
+          !!constRoom && activeTags.every((t) => constRoom.tags.includes(t));
+        const matchesRel =
+          !!relRoom && activeTags.every((t) => relRoom.tags.includes(t));
+        if (!matchesConst && !matchesRel) return false;
+      }
+
       if (!q) return true;
-      const rm = this.crms.getRoomById(c.constantRoomId);
       return (
         c.courseCode.toLowerCase().includes(q) ||
         c.courseTitle.toLowerCase().includes(q) ||
         c.instructorName.toLowerCase().includes(q) ||
-        (rm && rm.code.toLowerCase().includes(q))
+        (!!constRoom &&
+          (constRoom.code.toLowerCase().includes(q) ||
+            constRoom.name.toLowerCase().includes(q) ||
+            constRoom.tags.some((t) => t.toLowerCase().includes(q)))) ||
+        (!!relRoom &&
+          (relRoom.code.toLowerCase().includes(q) ||
+            relRoom.tags.some((t) => t.toLowerCase().includes(q))))
       );
     });
 
@@ -902,9 +1325,84 @@ export class RoomsCoursesView {
     this.currentPage.set(1);
   }
 
+  isTagSelected(tag: string): boolean {
+    return this.selectedTags().includes(tag);
+  }
+
+  toggleTag(tag: string): void {
+    this.selectedTags.update((tags) =>
+      tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag]
+    );
+    this.currentPage.set(1);
+  }
+
+  clearTags(): void {
+    this.selectedTags.set([]);
+    this.currentPage.set(1);
+  }
+
+  getTagMatchCount(tag: string): number {
+    const q = this.courseSearch().trim().toLowerCase();
+    const currentTags = this.selectedTags();
+    const candidateTags = currentTags.includes(tag)
+      ? currentTags
+      : [...currentTags, tag];
+
+    if (this.activeTab() === 'rooms') {
+      return this.crms.rooms().filter((room) => {
+        if (!candidateTags.every((t) => room.tags.includes(t))) return false;
+        if (!q) return true;
+        return (
+          room.code.toLowerCase().includes(q) ||
+          room.name.toLowerCase().includes(q) ||
+          room.building.toLowerCase().includes(q) ||
+          room.type.toLowerCase().includes(q) ||
+          room.tags.some((t) => t.toLowerCase().includes(q))
+        );
+      }).length;
+    }
+
+    const dFilter = this.daysFilter();
+    return this.crms.termCourses().filter((course) => {
+      if (dFilter !== 'ALL' && course.scheduleDays !== dFilter) return false;
+      const constRoom = this.crms.getRoomById(course.constantRoomId);
+      const relRoom = this.crms.getRoomById(course.relocatedRoomId);
+      const matchesConst =
+        !!constRoom && candidateTags.every((t) => constRoom.tags.includes(t));
+      const matchesRel =
+        !!relRoom && candidateTags.every((t) => relRoom.tags.includes(t));
+      if (!matchesConst && !matchesRel) return false;
+      if (!q) return true;
+      return (
+        course.courseCode.toLowerCase().includes(q) ||
+        course.courseTitle.toLowerCase().includes(q) ||
+        course.instructorName.toLowerCase().includes(q) ||
+        (!!constRoom &&
+          (constRoom.code.toLowerCase().includes(q) ||
+            constRoom.name.toLowerCase().includes(q) ||
+            constRoom.tags.some((t) => t.toLowerCase().includes(q)))) ||
+        (!!relRoom &&
+          (relRoom.code.toLowerCase().includes(q) ||
+            relRoom.tags.some((t) => t.toLowerCase().includes(q))))
+      );
+    }).length;
+  }
+
+  openRoomOnFloorplan(room: FacilityRoom): void {
+    this.crms.selectedBuilding.set(room.building);
+    this.crms.selectedFloor.set('all');
+    this.crms.selectedRoomId.set(room.id);
+    this.crms.setModule('digital-twin');
+  }
+
+  reserveRoom(room: FacilityRoom): void {
+    this.crms.openQuickBookForRoom(room.id);
+  }
+
   resetCourseFilters(): void {
     this.courseSearch.set('');
     this.daysFilter.set('ALL');
+    this.selectedTags.set([]);
     this.currentPage.set(1);
   }
 

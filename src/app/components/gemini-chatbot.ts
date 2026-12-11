@@ -42,21 +42,19 @@ export interface ChatTurn {
               <mat-icon class="!w-4 !h-4 !text-[16px] text-[#4ade80] shrink-0">menu_book</mat-icon>
               <div class="truncate">
                 <div class="text-xs font-bold truncate">Biñan CRMS guide and navigation</div>
-                <div class="text-[10px] text-[#88928c] font-mono truncate">
-                  {{ fastMode() ? 'Fast · gemini-3.1-flash-lite' : 'Standard · gemini-3.8-flash' }}
+                <div class="text-[10px] text-[#4ade80] font-mono truncate">
+                  gemini-3.1-flash-lite · low-cost &amp; fast
                 </div>
               </div>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                (click)="fastMode.set(!fastMode())"
-                class="px-2 py-1 text-[10px] font-mono font-semibold rounded-[6px] bg-[#202422] hover:bg-[#2c322e] text-[#eceee9] border border-[#2c322e]"
-                title="Switch between gemini-3.8-flash and fast gemini-3.1-flash-lite"
+              <span
+                class="px-2 py-0.5 text-[10px] font-mono font-semibold rounded-[4px] bg-[#202422] text-[#4ade80] border border-[#2c322e]"
+                title="Powered by gemini-3.1-flash-lite"
               >
-                {{ fastMode() ? 'FAST' : 'STD' }}
-              </button>
+                FLASH LITE
+              </span>
               <button
                 type="button"
                 (click)="crms.guideOpen.set(false)"
@@ -170,7 +168,7 @@ export class GeminiChatbot {
 
   readonly isOpen = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
-  readonly fastMode = signal<boolean>(false);
+  readonly fastMode = signal<boolean>(true);
 
   readonly scrollThread = viewChild<ElementRef<HTMLDivElement>>('scrollThread');
 

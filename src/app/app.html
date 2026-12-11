@@ -7,18 +7,18 @@
     Skip to main workspace
   </a>
 
-  <!-- Persistent Top Bar: Wordmark | Global Search | Role Switcher + Single Primary Action -->
-  <header class="sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4 lg:px-6 h-14 bg-white dark:bg-[#19221D] border-b border-[#DDE5E0] dark:border-[#29382F]">
-    <!-- Left: Sidebar Collapse Toggle (Desktop/Tablet only) + Campus Identity -->
-    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+  <!-- Persistent Top Bar: Wordmark | Global Search | Account + Primary Action -->
+  <header class="sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 lg:px-6 h-14 bg-white dark:bg-[#19221D] border-b border-[#DDE5E0] dark:border-[#29382F]">
+    <!-- Left: Sidebar Collapse Toggle + Campus Identity -->
+    <div class="flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0">
       <button
         type="button"
         (click)="crms.sidebarCollapsed.set(!crms.sidebarCollapsed())"
-        class="hidden md:inline-flex p-1.5 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] hover:border-[#1B7F4B]"
+        class="hidden md:inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] hover:border-[#1B7F4B] transition-colors"
         [attr.aria-label]="crms.sidebarCollapsed() ? 'Expand navigation sidebar' : 'Collapse navigation sidebar'"
         [attr.aria-expanded]="!crms.sidebarCollapsed()"
       >
-        <mat-icon class="!w-4 !h-4 !text-[16px]">
+        <mat-icon class="!w-4 !h-4 !text-[18px]">
           {{ crms.sidebarCollapsed() ? 'menu' : 'menu_open' }}
         </mat-icon>
       </button>
@@ -26,45 +26,54 @@
       <a
         href="#overview"
         (click)="$event.preventDefault(); setModule('overview')"
-        class="flex items-center gap-2 text-sm font-bold tracking-tight text-[#14201A] dark:text-[#EDF3EE] whitespace-nowrap shrink-0"
+        class="flex items-center gap-2.5 text-sm font-bold tracking-tight text-[#14201A] dark:text-[#EDF3EE] whitespace-nowrap shrink-0 font-display"
       >
-        <div class="w-6 h-6 rounded-[5px] bg-[#1B7F4B] text-white flex items-center justify-center shrink-0 font-bold text-xs shadow-xs">
+        <div class="w-7 h-7 rounded-[7px] bg-[#1B7F4B] text-white flex items-center justify-center shrink-0 font-bold text-xs shadow-xs">
           B
         </div>
-        <!-- Short name on phone, full name on sm+ -->
         <span class="sm:hidden">Biñan CRMS</span>
         <span class="hidden sm:inline">Biñan Campus Resource System</span>
-        <span class="hidden xl:inline-block font-mono text-[11px] font-normal text-[#4B5A52] dark:text-[#A3B3A9] pl-2 border-l border-[#DDE5E0] dark:border-[#29382F]">
-          {{ crms.currentTerm() }}
-        </span>
       </a>
+
+      <span class="hidden xl:inline-flex items-center gap-2 text-[13px] font-medium text-[#4B5A52] dark:text-[#A3B3A9] pl-3 border-l border-[#DDE5E0] dark:border-[#29382F] whitespace-nowrap">
+        {{ activeModuleLabel() }}
+      </span>
     </div>
 
-    <!-- Center: Global Search across Rooms, Courses, and Equipment (Hidden on mobile, uses full-width expander) -->
-    <div class="relative flex-1 min-w-[240px] max-w-md hidden sm:block">
-      <label for="global-crms-search" class="sr-only">Search rooms, courses, or equipment</label>
+    <!-- Center: Global Search across Rooms, Tags, Courses, Equipment & Bookings -->
+    <div data-global-search class="relative flex-1 min-w-[220px] max-w-md hidden sm:block">
+      <label for="global-crms-search" class="sr-only">Search rooms, tags, courses, or equipment</label>
       <div class="relative flex items-center">
-        <mat-icon class="!w-4 !h-4 !text-[16px] text-[#4B5A52] dark:text-[#A3B3A9] absolute left-3 pointer-events-none">
+        <mat-icon class="!w-4 !h-4 !text-[18px] text-[#4B5A52] dark:text-[#A3B3A9] absolute left-3 pointer-events-none">
           search
         </mat-icon>
         <input
+          #globalSearchInput
           id="global-crms-search"
           type="search"
           [value]="crms.globalSearchQuery()"
           (input)="onGlobalSearchInput($event)"
+          (keydown)="onSearchKeydown($event)"
           (focus)="searchDropdownOpen.set(crms.globalSearchQuery().trim().length > 1)"
-          placeholder="Search rooms, courses, or equipment..."
-          class="w-full pl-9 pr-8 py-1.5 text-xs rounded-[6px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] placeholder:text-[#4B5A52] dark:placeholder:text-[#A3B3A9]"
+          placeholder="Search rooms, tags, courses, or bookings..."
+          class="w-full h-9 pl-9 pr-12 text-sm rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] placeholder:text-[#4B5A52] dark:placeholder:text-[#A3B3A9] focus:outline-none focus:border-[#1B7F4B]"
         />
         @if (crms.globalSearchQuery()) {
           <button
             type="button"
             (click)="clearGlobalSearch()"
             aria-label="Clear global search"
-            class="absolute right-2 text-[#4B5A52] hover:text-[#14201A] dark:hover:text-white"
+            class="absolute right-2.5 text-[#4B5A52] hover:text-[#14201A] dark:hover:text-white flex items-center justify-center"
           >
-            <mat-icon class="!w-3.5 !h-3.5 !text-[14px]">close</mat-icon>
+            <mat-icon class="!w-4 !h-4 !text-[16px]">close</mat-icon>
           </button>
+        } @else {
+          <kbd
+            aria-hidden="true"
+            class="pointer-events-none absolute right-2.5 hidden md:inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-mono text-[#4B5A52] dark:text-[#A3B3A9] border border-[#DDE5E0] dark:border-[#29382F] rounded bg-white dark:bg-[#19221D]"
+          >
+            /
+          </kbd>
         }
       </div>
 
@@ -72,20 +81,28 @@
         <div
           role="listbox"
           aria-label="Global search results"
-          class="absolute left-0 right-0 mt-1 bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] shadow-md z-50 divide-y divide-[#DDE5E0] dark:divide-[#29382F] overflow-hidden"
+          class="absolute left-0 right-0 mt-1.5 bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] shadow-lg z-50 divide-y divide-[#DDE5E0] dark:divide-[#29382F] overflow-hidden max-h-80 overflow-y-auto"
         >
-          @for (item of crms.globalSearchResults(); track item.id) {
+          @for (item of crms.globalSearchResults(); track item.id; let idx = $index) {
             <button
               type="button"
+              role="option"
+              [attr.aria-selected]="activeSearchIndex() === idx"
+              (mouseenter)="activeSearchIndex.set(idx)"
               (click)="selectSearchResult(item)"
-              class="w-full px-3.5 py-2.5 text-left hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] flex items-center justify-between gap-3 text-xs"
+              class="w-full px-4 py-3 text-left flex items-center justify-between gap-3 text-sm transition-colors"
+              [class]="
+                activeSearchIndex() === idx
+                  ? 'bg-[#E8F3EC]/70 dark:bg-[#1C2E24]'
+                  : 'hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]/70'
+              "
             >
-              <div class="truncate">
+              <div class="truncate space-y-0.5">
                 <div class="font-semibold text-[#14201A] dark:text-[#EDF3EE] truncate">{{ item.label }}</div>
-                <div class="text-[11px] font-mono text-[#4B5A52] dark:text-[#A3B3A9] truncate">{{ item.meta }}</div>
+                <div class="text-xs font-sans text-[#4B5A52] dark:text-[#A3B3A9] truncate">{{ item.meta }}</div>
               </div>
-              <span class="font-mono text-[10px] px-2 py-0.5 rounded-[4px] bg-[#F7F9F8] dark:bg-[#121815] text-[#4B5A52] dark:text-[#A3B3A9] shrink-0">
-                {{ item.module }}
+              <span class="font-sans text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9] shrink-0">
+                {{ item.categoryLabel }}
               </span>
             </button>
           }
@@ -93,60 +110,60 @@
       }
     </div>
 
-    <!-- Right Controls: Mobile Search Toggle + Account Menu (with Guide, Role Switcher, Appearance) + Standard Reserve CTA -->
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <!-- Mobile Search Icon Button (Expands full-width search on phone) -->
+    <!-- Right Controls: Mobile Search Toggle + Account Menu + Primary Reserve CTA -->
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Mobile Search Icon Button -->
       <button
         type="button"
         (click)="mobileSearchOpen.set(!mobileSearchOpen())"
         [attr.aria-expanded]="mobileSearchOpen()"
         aria-label="Toggle mobile search"
-        class="sm:hidden min-h-[44px] min-w-[44px] p-2 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] text-[#14201A] dark:text-[#EDF3EE] flex items-center justify-center hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]"
+        class="sm:hidden min-h-[44px] min-w-[44px] p-2 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] text-[#14201A] dark:text-[#EDF3EE] flex items-center justify-center hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]"
       >
         <mat-icon class="!w-5 !h-5 !text-[20px]">
           {{ mobileSearchOpen() ? 'close' : 'search' }}
         </mat-icon>
       </button>
 
-      <!-- Account Menu Dropdown (houses Profile, Preview as role switcher, Appearance theme toggle, and Guide) -->
-      <div class="relative">
+      <!-- Account Menu Dropdown -->
+      <div data-account-menu class="relative">
         <button
           type="button"
           (click)="accountMenuOpen.set(!accountMenuOpen())"
           [attr.aria-expanded]="accountMenuOpen()"
           aria-label="Campus account"
-          class="h-9 px-2 sm:px-2.5 py-1 text-xs font-medium rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] flex items-center gap-1.5"
+          class="min-h-[44px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 text-sm font-medium rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] flex items-center gap-1.5 transition-colors"
         >
-          <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">account_circle</mat-icon>
+          <mat-icon class="!w-5 !h-5 !text-[20px] text-[#1B7F4B] dark:text-[#34D399]">account_circle</mat-icon>
           <span class="hidden sm:inline font-medium whitespace-nowrap">{{ crms.activePersona().name }}</span>
-          <mat-icon class="!w-3 !h-3 !text-[12px] text-[#4B5A52] dark:text-[#A3B3A9]">arrow_drop_down</mat-icon>
+          <mat-icon class="!w-4 !h-4 !text-[16px] text-[#4B5A52] dark:text-[#A3B3A9]">arrow_drop_down</mat-icon>
         </button>
 
         @if (accountMenuOpen()) {
           <div
             role="menu"
-            class="absolute right-0 mt-1 w-72 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] shadow-lg p-3.5 z-50 text-xs space-y-3"
+            class="absolute right-0 mt-1.5 w-76 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] shadow-lg p-4 z-50 text-sm space-y-3.5"
           >
             <div class="space-y-0.5">
               <div class="font-bold text-[#14201A] dark:text-[#EDF3EE]">{{ crms.activePersona().name }}</div>
-              <div class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">{{ crms.activePersona().title }} · {{ crms.activePersona().department }}</div>
-              <div class="text-[11px] font-mono text-[#4B5A52] dark:text-[#A3B3A9] pt-1">{{ crms.activePersona().badgeCode }}</div>
+              <div class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">{{ crms.activePersona().title }} · {{ crms.activePersona().department }}</div>
+              <div class="text-xs font-mono text-[#4B5A52] dark:text-[#A3B3A9] pt-1">{{ crms.activePersona().badgeCode }}</div>
             </div>
 
-            <!-- Role Switcher (Preview as) inside Account Menu -->
-            <div class="pt-2 border-t border-[#DDE5E0] dark:border-[#29382F] space-y-1.5">
-              <span class="text-[11px] font-semibold text-[#4B5A52] dark:text-[#A3B3A9]">Preview as</span>
-              <div class="grid grid-cols-2 gap-1">
+            <!-- Role Switcher (Preview as) -->
+            <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] space-y-2">
+              <span class="text-xs font-semibold text-[#4B5A52] dark:text-[#A3B3A9]">Preview as</span>
+              <div class="grid grid-cols-2 gap-1.5">
                 @for (r of roles; track r) {
                   <button
                     type="button"
                     (click)="setRole(r); accountMenuOpen.set(false)"
-                    class="min-h-[34px] px-2 py-1 text-xs font-medium rounded-[5px] border border-[#DDE5E0] dark:border-[#29382F] transition-colors"
-                    [class.bg-[#E8F3EC]]="crms.activeRole() === r && !crms.darkMode()"
-                    [class.text-[#1B7F4B]]="crms.activeRole() === r && !crms.darkMode()"
-                    [class.dark:bg-[#1C2E24]]="crms.activeRole() === r && crms.darkMode()"
-                    [class.dark:text-[#34D399]]="crms.activeRole() === r && crms.darkMode()"
-                    [class.font-semibold]="crms.activeRole() === r"
+                    class="min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-[6px] border transition-colors"
+                    [class]="
+                      crms.activeRole() === r
+                        ? 'bg-[#E8F3EC] text-[#1B7F4B] border-[#1B7F4B]/40 dark:bg-[#1C2E24] dark:text-[#34D399] dark:border-[#34D399]/40 font-semibold'
+                        : 'border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]'
+                    "
                   >
                     {{ r }}
                   </button>
@@ -154,41 +171,37 @@
               </div>
             </div>
 
-            <!-- Appearance Theme Toggle inside Account Menu -->
-            <div class="pt-2 border-t border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-between">
-              <span class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">Appearance</span>
+            <!-- Appearance Theme Toggle -->
+            <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-between gap-2">
+              <span class="text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9]">Appearance</span>
               <button
                 type="button"
                 (click)="crms.darkMode.set(!crms.darkMode())"
-                class="min-h-[34px] px-2.5 py-1 rounded-[5px] border border-[#DDE5E0] dark:border-[#29382F] text-xs font-medium flex items-center gap-1.5 hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]"
+                class="min-h-[38px] px-3 py-1.5 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] text-xs font-medium flex items-center gap-1.5 hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]"
               >
-                <mat-icon class="!w-3.5 !h-3.5 !text-[14px]">
+                <mat-icon class="!w-4 !h-4 !text-[16px]">
                   {{ crms.darkMode() ? 'light_mode' : 'dark_mode' }}
                 </mat-icon>
                 <span>{{ crms.darkMode() ? 'Light theme' : 'Dark theme' }}</span>
               </button>
             </div>
 
-            <!-- CRMS Guide inside Account Menu -->
-            <div class="pt-2 border-t border-[#DDE5E0] dark:border-[#29382F]">
+            <!-- CRMS Guide & Sign Out -->
+            <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] space-y-2">
               <button
                 type="button"
                 (click)="crms.guideOpen.set(true); accountMenuOpen.set(false)"
-                class="w-full min-h-[34px] px-2.5 py-1 text-xs font-medium rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-[#14201A] dark:text-[#EDF3EE] flex items-center justify-center gap-1.5"
+                class="w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-[#14201A] dark:text-[#EDF3EE] flex items-center justify-center gap-1.5"
               >
-                <mat-icon class="!w-3.5 !h-3.5 !text-[14px]">help_outline</mat-icon>
+                <mat-icon class="!w-4 !h-4 !text-[16px]">help_outline</mat-icon>
                 <span>Ask CRMS guide</span>
               </button>
-            </div>
-
-            <!-- Sign Out -->
-            <div class="pt-2 border-t border-[#DDE5E0] dark:border-[#29382F]">
               <button
                 type="button"
                 (click)="crms.signOutFirebase(); accountMenuOpen.set(false)"
-                class="w-full min-h-[34px] px-2.5 py-1.5 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-[#14201A] dark:text-[#EDF3EE] font-medium flex items-center justify-center gap-1.5 text-xs"
+                class="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-[#14201A] dark:text-[#EDF3EE] font-medium flex items-center justify-center gap-1.5 text-xs"
               >
-                <mat-icon class="!w-3.5 !h-3.5 !text-[14px]">logout</mat-icon>
+                <mat-icon class="!w-4 !h-4 !text-[16px]">logout</mat-icon>
                 <span>Sign out</span>
               </button>
             </div>
@@ -196,40 +209,42 @@
         }
       </div>
 
-      <!-- The Single Primary Green Action per Screen: Standard Button Size -->
+      <!-- Primary Reserve Action -->
       <button
         type="button"
         (click)="openBookingWizard()"
-        class="h-9 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#1B7F4B] hover:bg-[#16683D] rounded-[6px] whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+        class="min-h-[44px] sm:min-h-[38px] px-3.5 sm:px-4 py-1.5 text-sm font-semibold text-white bg-[#1B7F4B] hover:bg-[#16683D] rounded-[8px] whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 shadow-xs transition-colors"
       >
-        <mat-icon class="!w-4 !h-4 !text-[16px]">add</mat-icon>
+        <mat-icon class="!w-4 !h-4 !text-[18px]">add</mat-icon>
         <span class="hidden sm:inline">Reserve room</span>
       </button>
     </div>
   </header>
 
-  <!-- Full-Width Mobile Expandable Search Bar (when active on phone) -->
+  <!-- Full-Width Mobile Expandable Search Bar -->
   @if (mobileSearchOpen()) {
-    <div class="sm:hidden px-3 py-2 bg-white dark:bg-[#19221D] border-b border-[#DDE5E0] dark:border-[#29382F] shadow-sm">
+    <div data-global-search class="sm:hidden px-3 py-2.5 bg-white dark:bg-[#19221D] border-b border-[#DDE5E0] dark:border-[#29382F] shadow-sm">
       <div class="relative flex items-center">
-        <mat-icon class="!w-4 !h-4 !text-[16px] text-[#4B5A52] dark:text-[#A3B3A9] absolute left-3 pointer-events-none">
+        <mat-icon class="!w-4 !h-4 !text-[18px] text-[#4B5A52] dark:text-[#A3B3A9] absolute left-3 pointer-events-none">
           search
         </mat-icon>
         <input
           type="search"
+          aria-label="Search rooms, tags, courses, equipment, or bookings"
           [value]="crms.globalSearchQuery()"
           (input)="onGlobalSearchInput($event)"
+          (keydown)="onSearchKeydown($event)"
           (focus)="searchDropdownOpen.set(crms.globalSearchQuery().trim().length > 1)"
-          placeholder="Search rooms, courses, equipment..."
-          class="w-full pl-9 pr-9 py-2 text-base rounded-[6px] bg-[#F7F9F8] dark:bg-[#121413] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] placeholder:text-[#4B5A52] focus:outline-none focus:border-[#1B7F4B]"
+          placeholder="Search rooms, tags, courses, equipment..."
+          class="w-full min-h-[44px] pl-10 pr-10 py-2 text-base rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] placeholder:text-[#4B5A52] focus:outline-none focus:border-[#1B7F4B]"
         />
         <button
           type="button"
           (click)="mobileSearchOpen.set(false)"
           aria-label="Close search"
-          class="absolute right-2 text-[#4B5A52] min-h-[36px] min-w-[36px] flex items-center justify-center"
+          class="absolute right-1 text-[#4B5A52] min-h-[44px] min-w-[44px] flex items-center justify-center"
         >
-          <mat-icon class="!w-4 !h-4 !text-[16px]">close</mat-icon>
+          <mat-icon class="!w-5 !h-5 !text-[20px]">close</mat-icon>
         </button>
       </div>
 
@@ -237,20 +252,20 @@
         <div
           role="listbox"
           aria-label="Mobile global search results"
-          class="mt-2 bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] shadow-lg divide-y divide-[#DDE5E0] dark:divide-[#29382F] overflow-hidden max-h-60 overflow-y-auto"
+          class="mt-2 bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] shadow-lg divide-y divide-[#DDE5E0] dark:divide-[#29382F] overflow-hidden max-h-64 overflow-y-auto"
         >
           @for (item of crms.globalSearchResults(); track item.id) {
             <button
               type="button"
               (click)="selectSearchResult(item); mobileSearchOpen.set(false)"
-              class="w-full px-3.5 py-3 text-left hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] flex items-center justify-between gap-3 text-xs min-h-[44px]"
+              class="w-full px-3.5 py-3 text-left hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] flex items-center justify-between gap-3 text-sm min-h-[48px]"
             >
-              <div class="truncate">
+              <div class="truncate space-y-0.5">
                 <div class="font-semibold text-[#14201A] dark:text-[#EDF3EE] truncate">{{ item.label }}</div>
-                <div class="text-[11px] font-mono text-[#4B5A52] dark:text-[#A3B3A9] truncate">{{ item.meta }}</div>
+                <div class="text-xs font-sans text-[#4B5A52] dark:text-[#A3B3A9] truncate">{{ item.meta }}</div>
               </div>
-              <span class="font-mono text-[10px] px-2 py-0.5 rounded-[4px] bg-[#F7F9F8] dark:bg-[#121413] text-[#4B5A52] shrink-0">
-                {{ item.module }}
+              <span class="font-sans text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9] shrink-0">
+                {{ item.categoryLabel }}
               </span>
             </button>
           }
@@ -263,10 +278,10 @@
   @if (crms.emergency().active) {
     <div
       role="alert"
-      class="bg-[#B91C1C] text-white px-4 lg:px-6 py-2.5 text-xs flex flex-wrap items-center justify-between gap-4 border-b border-red-900"
+      class="bg-[#B91C1C] text-white px-4 lg:px-6 py-3 text-sm flex flex-wrap items-center justify-between gap-4 border-b border-red-900"
     >
       <div class="flex items-center gap-2 font-medium">
-        <mat-icon class="!w-4 !h-4 !text-[16px]">emergency_share</mat-icon>
+        <mat-icon class="!w-5 !h-5 !text-[20px]">emergency_share</mat-icon>
         <span class="font-bold">{{ crms.emergency().protocol }}:</span>
         <span>{{ crms.emergency().broadcastMessage }}</span>
       </div>
@@ -274,14 +289,14 @@
         <button
           type="button"
           (click)="setModule('digital-twin')"
-          class="px-2.5 py-1 bg-white text-red-800 font-semibold rounded-[6px] hover:bg-red-50 whitespace-nowrap"
+          class="min-h-[36px] px-3 py-1.5 bg-white text-red-800 text-xs font-semibold rounded-[8px] hover:bg-red-50 whitespace-nowrap"
         >
           View safe zones
         </button>
         <button
           type="button"
           (click)="crms.resolveEmergency()"
-          class="px-2.5 py-1 bg-red-900 text-white font-semibold rounded-[6px] hover:bg-red-950 whitespace-nowrap"
+          class="min-h-[36px] px-3 py-1.5 bg-red-900 text-white text-xs font-semibold rounded-[8px] hover:bg-red-950 whitespace-nowrap"
         >
           End drill
         </button>
@@ -289,38 +304,68 @@
     </div>
   }
 
-  <!-- Main Shell: Simplified 6-Item Navigation + Workspace -->
-  <div class="flex-1 flex flex-col lg:flex-row w-full max-w-[1680px] mx-auto">
-    <!-- Simplified Navigation Sidebar (Maximum 6 items: Home, Rooms, Bookings, Equipment, Reports, Admin) -->
-    <aside
-      [class.lg:w-56]="!crms.sidebarCollapsed()"
-      [class.lg:w-16]="crms.sidebarCollapsed()"
-      class="hidden md:flex w-full md:w-48 lg:w-56 shrink-0 bg-white dark:bg-[#19221D] border-b md:border-b-0 md:border-r border-[#DDE5E0] dark:border-[#29382F] p-3 flex-col justify-between gap-5"
+  <!-- Non-Blocking Cloud Sync Recovery Banner -->
+  @if (crms.syncError(); as syncMsg) {
+    <div
+      role="status"
+      class="bg-amber-50 dark:bg-amber-950/50 text-amber-950 dark:text-amber-200 px-4 lg:px-6 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3 border-b border-amber-700/30"
     >
-      <div class="space-y-4">
-        <!-- Simplified Navigation Links -->
-        <nav aria-label="Campus navigation" class="space-y-1">
-          @for (item of visibleNavItems(); track item.id) {
+      <div class="flex items-center gap-2 min-w-0">
+        <mat-icon class="!w-4 !h-4 !text-[16px] text-amber-700 dark:text-amber-400 shrink-0">cloud_off</mat-icon>
+        <span class="truncate">{{ syncMsg }}</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          (click)="crms.retryCloudSync()"
+          class="min-h-[34px] px-3 py-1 rounded-[8px] border border-amber-700/40 bg-white dark:bg-[#19221D] text-amber-900 dark:text-amber-200 font-semibold hover:bg-amber-100/60"
+        >
+          Retry sync
+        </button>
+        <button
+          type="button"
+          (click)="crms.clearSyncError()"
+          aria-label="Dismiss sync warning"
+          class="min-h-[34px] px-2.5 py-1 text-amber-800 dark:text-amber-300 hover:underline"
+        >
+          Dismiss
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Main Shell: Grouped Sidebar Navigation + Spacious Workspace -->
+  <div class="flex-1 flex flex-col lg:flex-row w-full max-w-[1680px] mx-auto">
+    <!-- Grouped Navigation Sidebar (Core Workspace & Campus Operations) -->
+    <aside
+      [class.lg:w-60]="!crms.sidebarCollapsed()"
+      [class.lg:w-18]="crms.sidebarCollapsed()"
+      class="hidden md:flex w-full md:w-56 lg:w-60 shrink-0 bg-white dark:bg-[#19221D] border-b md:border-b-0 md:border-r border-[#DDE5E0] dark:border-[#29382F] p-3.5 flex-col justify-between gap-6"
+    >
+      <nav aria-label="Campus navigation" class="space-y-5">
+        <!-- Group 1: Core Workspace -->
+        <div class="space-y-1">
+          @if (!crms.sidebarCollapsed()) {
+            <div class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#4B5A52] dark:text-[#A3B3A9]">
+              Core Workspace
+            </div>
+          }
+          @for (item of coreNavItems(); track item.id) {
+            @let isActive = crms.activeModule() === item.id;
             <button
               type="button"
               (click)="setModule(item.id)"
               [attr.title]="item.label"
-              class="w-full px-2.5 py-2 rounded-[6px] text-xs font-medium flex items-center justify-between gap-2 text-left whitespace-nowrap transition-colors"
-              [class.bg-[#E8F3EC]]="crms.activeModule() === item.id && !crms.darkMode()"
-              [class.border-l-[3px]]="crms.activeModule() === item.id"
-              [class.border-[#1B7F4B]]="crms.activeModule() === item.id && !crms.darkMode()"
-              [class.dark:bg-[#1C2E24]]="crms.activeModule() === item.id && crms.darkMode()"
-              [class.dark:border-[#34D399]]="crms.activeModule() === item.id && crms.darkMode()"
-              [class.text-[#1B7F4B]]="crms.activeModule() === item.id && !crms.darkMode()"
-              [class.dark:text-[#34D399]]="crms.activeModule() === item.id && crms.darkMode()"
-              [class.font-semibold]="crms.activeModule() === item.id"
-              [class.text-[#4B5A52]]="crms.activeModule() !== item.id && !crms.darkMode()"
-              [class.dark:text-[#A3B3A9]]="crms.activeModule() !== item.id && crms.darkMode()"
-              [class.hover:bg-[#F7F9F8]]="crms.activeModule() !== item.id && !crms.darkMode()"
-              [class.dark:hover:bg-[#1C2E24]]="crms.activeModule() !== item.id && crms.darkMode()"
+              [attr.aria-current]="isActive ? 'page' : null"
+              class="w-full min-h-[40px] px-3 py-2 rounded-[8px] text-sm font-medium flex items-center justify-between gap-2 text-left whitespace-nowrap transition-colors"
+              [class]="
+                isActive
+                  ? 'bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] dark:text-[#34D399] font-semibold'
+                  : 'text-[#4B5A52] dark:text-[#A3B3A9] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]/60 hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+              "
             >
-              <span class="flex items-center gap-2.5 min-w-0">
-                <mat-icon class="!w-4 !h-4 !text-[16px] shrink-0">{{ item.icon }}</mat-icon>
+              <span class="flex items-center gap-3 min-w-0">
+                <mat-icon class="!w-[18px] !h-[18px] !text-[18px] shrink-0">{{ item.icon }}</mat-icon>
                 @if (!crms.sidebarCollapsed()) {
                   <span class="truncate whitespace-nowrap">{{ item.label }}</span>
                 }
@@ -328,56 +373,79 @@
 
               @if (!crms.sidebarCollapsed()) {
                 @if (item.id === 'rooms-courses' && crms.disruptedTermCourses().length > 0) {
-                  <span class="font-sans text-[11px] font-semibold px-2 py-0.5 rounded-[4px] bg-[#FDECEC] dark:bg-[#3D1414] text-[#B91C1C] dark:text-[#F87171] border border-[#FCA5A5]/30 shrink-0">
+                  <span class="font-mono text-xs font-semibold tabular-nums text-[#B91C1C] dark:text-[#F87171] shrink-0">
                     {{ crms.disruptedTermCourses().length }}
                   </span>
                 }
                 @if (item.id === 'operations' && crms.pendingApprovalsCount() > 0) {
-                  <span class="font-sans text-[11px] font-semibold px-2 py-0.5 rounded-[4px] bg-[#F7F9F8] dark:bg-[#121815] text-[#4B5A52] dark:text-[#A3B3A9] border border-[#DDE5E0] dark:border-[#29382F] shrink-0">
+                  <span class="font-mono text-xs font-semibold tabular-nums text-[#B45309] dark:text-amber-400 shrink-0">
                     {{ crms.pendingApprovalsCount() }}
                   </span>
                 }
               }
             </button>
           }
-        </nav>
+        </div>
 
-        <!-- Floorplan Shortcut Link inside Rooms section context -->
-        @if (!crms.sidebarCollapsed()) {
-          <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F]">
+        <!-- Group 2: Campus Operations -->
+        <div class="space-y-1 pt-4 border-t border-[#DDE5E0] dark:border-[#29382F]">
+          @if (!crms.sidebarCollapsed()) {
+            <div class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#4B5A52] dark:text-[#A3B3A9]">
+              Campus Operations
+            </div>
+          }
+          @for (item of operationsNavItems(); track item.id) {
+            @let isActive = crms.activeModule() === item.id;
             <button
               type="button"
-              (click)="setModule('digital-twin')"
-              class="w-full px-2.5 py-1.5 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] text-[11px] font-medium text-[#4B5A52] dark:text-[#A3B3A9] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] flex items-center gap-2"
+              (click)="setModule(item.id)"
+              [attr.title]="item.label"
+              [attr.aria-current]="isActive ? 'page' : null"
+              class="w-full min-h-[40px] px-3 py-2 rounded-[8px] text-sm font-medium flex items-center justify-between gap-2 text-left whitespace-nowrap transition-colors"
+              [class]="
+                isActive
+                  ? 'bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] dark:text-[#34D399] font-semibold'
+                  : 'text-[#4B5A52] dark:text-[#A3B3A9] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]/60 hover:text-[#14201A] dark:hover:text-[#EDF3EE]'
+              "
             >
-              <mat-icon class="!w-3.5 !h-3.5 !text-[14px]">map</mat-icon>
-              <span>Campus floorplan</span>
+              <span class="flex items-center gap-3 min-w-0">
+                <mat-icon class="!w-[18px] !h-[18px] !text-[18px] shrink-0">{{ item.icon }}</mat-icon>
+                @if (!crms.sidebarCollapsed()) {
+                  <span class="truncate whitespace-nowrap">{{ item.label }}</span>
+                }
+              </span>
             </button>
-          </div>
-        }
-      </div>
+          }
+        </div>
+      </nav>
 
-      <!-- Bottom Sidebar Controls: Language & Preferences -->
+      <!-- Bottom Sidebar Controls: Language & Guide -->
       @if (!crms.sidebarCollapsed()) {
-        <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] space-y-2 text-xs">
+        <div class="pt-4 border-t border-[#DDE5E0] dark:border-[#29382F] space-y-3 text-xs">
           <div class="flex items-center justify-between text-[#4B5A52] dark:text-[#A3B3A9]">
-            <span>Language</span>
-            <div class="flex items-center gap-1 bg-[#F7F9F8] dark:bg-[#121815] p-0.5 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F]">
+            <span class="font-medium">Language</span>
+            <div class="flex items-center gap-1 bg-[#F7F9F8] dark:bg-[#121815] p-0.5 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F]">
               <button
                 type="button"
                 (click)="crms.language.set('en')"
-                class="px-2 py-0.5 text-[10px] font-semibold rounded-[4px]"
-                [class.bg-white]="crms.language() === 'en'"
-                [class.dark:bg-[#19221D]]="crms.language() === 'en'"
+                class="px-2.5 py-1 text-xs font-semibold rounded-[6px] transition-colors"
+                [class]="
+                  crms.language() === 'en'
+                    ? 'bg-white dark:bg-[#19221D] text-[#14201A] dark:text-[#EDF3EE] shadow-2xs'
+                    : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+                "
               >
                 EN
               </button>
               <button
                 type="button"
                 (click)="crms.language.set('fil')"
-                class="px-2 py-0.5 text-[10px] font-semibold rounded-[4px]"
-                [class.bg-white]="crms.language() === 'fil'"
-                [class.dark:bg-[#19221D]]="crms.language() === 'fil'"
+                class="px-2.5 py-1 text-xs font-semibold rounded-[6px] transition-colors"
+                [class]="
+                  crms.language() === 'fil'
+                    ? 'bg-white dark:bg-[#19221D] text-[#14201A] dark:text-[#EDF3EE] shadow-2xs'
+                    : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+                "
               >
                 FIL
               </button>
@@ -387,17 +455,17 @@
           <button
             type="button"
             (click)="crms.guideOpen.set(true)"
-            class="w-full px-2.5 py-1.5 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] text-[#4B5A52] dark:text-[#A3B3A9] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-[11px] flex items-center justify-center gap-1.5"
+            class="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] text-[#4B5A52] dark:text-[#A3B3A9] hover:text-[#14201A] dark:hover:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-xs font-medium flex items-center justify-center gap-2 transition-colors"
           >
-            <mat-icon class="!w-3.5 !h-3.5 !text-[14px]">help_outline</mat-icon>
+            <mat-icon class="!w-4 !h-4 !text-[16px]">help_outline</mat-icon>
             <span>Ask CRMS guide</span>
           </button>
         </div>
       }
     </aside>
 
-    <!-- Main Workspace (with pb-24 on mobile so bottom tab bar never covers content) -->
-    <main id="main-workspace" tabindex="-1" class="flex-1 p-3 sm:p-4 lg:p-6 pb-24 md:pb-6 overflow-y-auto focus:outline-none">
+    <!-- Main Workspace (spacious padding + pb-20 on mobile so bottom tab bar never covers content) -->
+    <main id="main-workspace" tabindex="-1" class="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 overflow-y-auto focus:outline-none">
       @if (crms.isLoadingView()) {
         <div aria-busy="true" aria-label="Loading workspace" class="space-y-4">
           <div class="h-12 rounded-[10px] bg-[#e6e6e0] dark:bg-[#222624] animate-pulse"></div>
@@ -409,84 +477,144 @@
           <!-- 2. ROLE-BASED HOME (Simple Top 2-3 Tasks)  -->
           <!-- ========================================== -->
           @case ('overview') {
-            <div class="space-y-6">
-              <!-- Welcome Header: Personalized Greeting with First Name, Clean School Theme -->
-              <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 pb-3 border-b border-[#DDE5E0] dark:border-[#29382F]">
+            <div class="space-y-8">
+              <!-- Welcome Header -->
+              <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-[#DDE5E0] dark:border-[#29382F]">
                 <div>
-                  <h1 class="text-xl lg:text-2xl font-bold text-[#14201A] dark:text-[#EDF3EE]">
+                  <h1 class="text-2xl lg:text-[28px] font-bold text-[#14201A] dark:text-[#EDF3EE] tracking-tight">
                     Hello, {{ userFirstName() }}
                   </h1>
-                  <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
-                    {{ crms.activePersona().title }}
+                  <p class="text-sm text-[#4B5A52] dark:text-[#A3B3A9] mt-1">
+                    {{ crms.activePersona().title }} · <span class="font-mono text-[13px]">{{ crms.currentTerm() }}</span>
                   </p>
+                </div>
+                <div class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] font-medium">
+                  <span class="font-mono tabular-nums font-semibold text-[#14201A] dark:text-[#EDF3EE]">{{ freeRoomsCount() }}</span>
+                  of
+                  <span class="font-mono tabular-nums">{{ operationalRoomsCount() }}</span>
+                  operational rooms free now
                 </div>
               </div>
 
-              <!-- ROLE-TAILORED HOME ACTIONS (Asymmetric 2/3 Main & 1/3 Side Column) -->
+              <!-- ROLE-TAILORED HOME (Spacious Quick Actions + Asymmetric 2/3 & 1/3 Layout) -->
               @switch (crms.activeRole()) {
                 <!-- 1. STUDENT HOME -->
                 @case ('Student') {
+                  <!-- Quick Actions Strip -->
+                  <section aria-label="Quick actions" class="space-y-3">
+                    <h2 class="text-xs font-semibold uppercase tracking-[0.08em] text-[#4B5A52] dark:text-[#A3B3A9]">
+                      Quick actions
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                      <button
+                        type="button"
+                        (click)="crms.openRoomsWithPreset('rooms', ['Quiet'])"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">menu_book</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Find a quiet room
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ quietRoomsCount() }}</span> quiet spaces open
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="crms.openRoomsWithPreset('rooms', ['Lab'])"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">computer</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Browse labs
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ labRoomsCount() }}</span> labs operational
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="openBookingWizard({ category: 'Student Study', title: 'Study Pod Reservation' })"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">event_available</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Reserve a study pod
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            Instant conflict check
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="setModule('digital-twin')"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">map</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Campus floorplan
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            See live room availability
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </section>
+
                   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Main 2/3: Top 2 Actions + My Bookings Overview -->
+                    <!-- Main 2/3: My Active Bookings -->
                     <div class="lg:col-span-2 space-y-6">
-                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <button
-                          type="button"
-                          (click)="openBookingWizard({ category: 'Student Study', title: 'Study Pod Reservation' })"
-                          class="w-full text-left p-5 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] cursor-pointer transition-colors space-y-2 group"
-                        >
-                          <div class="w-10 h-10 rounded-[6px] bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] flex items-center justify-center">
-                            <mat-icon class="!w-5 !h-5 !text-[20px]">search</mat-icon>
-                          </div>
-                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B]">
-                            Find a room
+                      <section aria-label="Student active reservations" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-[#DDE5E0] dark:border-[#29382F]">
+                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE]">
+                            My active bookings
                           </h2>
-                          <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
-                            Browse classrooms, discussion pods, and sports facilities with instant availability checks.
-                          </p>
-                        </button>
-
-                        <button
-                          type="button"
-                          (click)="setModule('operations')"
-                          class="w-full text-left p-5 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] cursor-pointer transition-colors space-y-2 group"
-                        >
-                          <div class="w-10 h-10 rounded-[6px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] flex items-center justify-center border border-[#DDE5E0] dark:border-[#29382F]">
-                            <mat-icon class="!w-5 !h-5 !text-[20px]">calendar_month</mat-icon>
-                          </div>
-                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B]">
-                            My bookings
-                          </h2>
-                          <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
-                            Check the status of your club activity spaces, study pods, and equipment requests.
-                          </p>
-                        </button>
-                      </div>
-
-                      <!-- Student Active Reservations -->
-                      <section aria-label="Student active reservations" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] p-5 space-y-3">
-                        <div class="flex items-center justify-between pb-2 border-b border-[#DDE5E0] dark:border-[#29382F]">
-                          <h3 class="text-xs font-bold text-[#14201A] dark:text-[#EDF3EE]">
-                            My Active Bookings
-                          </h3>
                           <button
                             type="button"
                             (click)="setModule('operations')"
-                            class="text-xs text-[#1B7F4B] hover:underline font-medium"
+                            class="text-sm text-[#1B7F4B] dark:text-[#34D399] hover:underline font-medium"
                           >
                             View all
                           </button>
                         </div>
-                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F] text-xs">
-                          @for (b of recentActivity().slice(0, 2); track b.id) {
-                            <div class="py-2.5 flex items-center justify-between gap-3">
-                              <div>
-                                <div class="font-semibold text-[#14201A] dark:text-[#EDF3EE]">{{ b.title }}</div>
-                                <div class="text-[11px] font-mono text-[#4B5A52] dark:text-[#A3B3A9]">{{ b.targetName }} · {{ b.date }} {{ b.startTime }}-{{ b.endTime }}</div>
+                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F]">
+                          @for (b of recentActivity().slice(0, 3); track b.id) {
+                            <div class="py-3.5 flex items-center justify-between gap-4">
+                              <div class="min-w-0 space-y-0.5">
+                                <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] truncate">{{ b.title }}</div>
+                                <div class="text-[13px] font-sans text-[#4B5A52] dark:text-[#A3B3A9] truncate">
+                                  {{ b.targetName }} · {{ crms.formatDateTime12Hour(b.date, b.startTime + '-' + b.endTime) }}
+                                </div>
                               </div>
-                              <span class="inline-flex items-center gap-1 text-xs text-[#14201A] dark:text-[#EDF3EE]">
-                                <mat-icon class="!w-3.5 !h-3.5 !text-[14px] text-[#1B7F4B]">check_circle</mat-icon>
-                                <span>{{ b.status }}</span>
+                              <span class="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#14201A] dark:text-[#EDF3EE] shrink-0">
+                                <mat-icon
+                                  class="!w-4 !h-4 !text-[16px]"
+                                  [class.text-[#1B7F4B]]="b.status === 'Approved'"
+                                  [class.text-[#B45309]]="b.status === 'Pending Approval'"
+                                  [class.text-[#B91C1C]]="b.status === 'Rejected'"
+                                >
+                                  {{ b.status === 'Approved' ? 'check_circle' : b.status === 'Rejected' ? 'cancel' : 'schedule' }}
+                                </mat-icon>
+                                <span>{{ crms.formatSentenceCase(b.status) }}</span>
                               </span>
                             </div>
                           }
@@ -495,26 +623,39 @@
                     </div>
 
                     <!-- Side 1/3: Student Status & Badge -->
-                    <div class="space-y-4 text-xs">
-                      <div class="p-4 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-1.5">
-                        <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Campus RFID Badge</span>
-                        <div class="font-mono font-bold text-sm text-[#14201A] dark:text-[#EDF3EE]">{{ crms.activePersona().badgeCode }}</div>
-                        <div class="flex items-center gap-1.5 text-[11px] text-[#14201A] dark:text-[#EDF3EE]">
-                          <mat-icon class="!w-3.5 !h-3.5 !text-[14px] text-[#1B7F4B]">check_circle</mat-icon>
+                    <div class="space-y-4">
+                      <div class="p-5 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-1.5">
+                        <span class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">Campus RFID badge</span>
+                        <div class="font-mono font-bold text-base text-[#14201A] dark:text-[#EDF3EE]">{{ crms.activePersona().badgeCode }}</div>
+                        <div class="flex items-center gap-1.5 text-[13px] text-[#14201A] dark:text-[#EDF3EE] pt-0.5">
+                          <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B] dark:text-[#34D399]">check_circle</mat-icon>
                           <span>Clearance active · Door access granted</span>
                         </div>
                       </div>
 
-                      <div class="p-4 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-1.5">
-                        <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Active Equipment Loans</span>
-                        <div class="font-mono font-bold text-sm text-[#14201A] dark:text-[#EDF3EE]">1 active unit</div>
-                        <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">Dell Latitude 5540 · Due Nov 08</p>
+                      <div class="p-5 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-1.5">
+                        <span class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">Active equipment loans</span>
+                        <div class="font-sans font-bold text-base tabular-nums text-[#14201A] dark:text-[#EDF3EE]">
+                          {{ studentLoanedAssets().length }} {{ studentLoanedAssets().length === 1 ? 'active unit' : 'active units' }}
+                        </div>
+                        @if (studentLoanedAssets().length > 0) {
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] truncate">
+                            {{ studentLoanedAssets()[0].name }}
+                            @if (studentLoanedAssets()[0].dueDate; as due) {
+                              <span> · Due {{ crms.formatFriendlyDate(due) }}</span>
+                            }
+                          </p>
+                        } @else {
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">No active equipment loans</p>
+                        }
                       </div>
 
-                      <div class="p-4 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-1.5">
-                        <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Open Study Pods</span>
-                        <div class="font-mono font-bold text-sm text-[#14201A] dark:text-[#EDF3EE]">3 available now</div>
-                        <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">Student Union Center Floor 1</p>
+                      <div class="p-5 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-1.5">
+                        <span class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">Open study spaces</span>
+                        <div class="font-sans font-bold text-base tabular-nums text-[#14201A] dark:text-[#EDF3EE]">
+                          {{ openStudyPodsCount() }} {{ openStudyPodsCount() === 1 ? 'space available' : 'spaces available' }}
+                        </div>
+                        <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">Student Union Center Floor 1</p>
                       </div>
                     </div>
                   </div>
@@ -522,78 +663,129 @@
 
                 <!-- 2. FACULTY HOME -->
                 @case ('Faculty') {
-                  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Main 2/3: Top 2 Actions + Teaching Schedule -->
-                    <div class="lg:col-span-2 space-y-6">
-                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <button
-                          type="button"
-                          (click)="openBookingWizard({ category: 'Academic Class', title: 'Faculty Lecture Session' })"
-                          class="w-full text-left p-5 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] cursor-pointer transition-colors space-y-2 group"
-                        >
-                          <div class="w-10 h-10 rounded-[6px] bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] flex items-center justify-center">
-                            <mat-icon class="!w-5 !h-5 !text-[20px]">add_circle_outline</mat-icon>
-                          </div>
-                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B]">
+                  <!-- Quick Actions Strip -->
+                  <section aria-label="Quick actions" class="space-y-3">
+                    <h2 class="text-xs font-semibold uppercase tracking-[0.08em] text-[#4B5A52] dark:text-[#A3B3A9]">
+                      Quick actions
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                      <button
+                        type="button"
+                        (click)="openBookingWizard({ category: 'Academic Class', title: 'Faculty Lecture Session' })"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">add_circle_outline</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
                             Reserve a room
-                          </h2>
-                          <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
-                            Book a classroom, lab, or auditorium for an exam, makeup lecture, or department meeting.
-                          </p>
-                        </button>
-
-                        <button
-                          type="button"
-                          (click)="setModule('rooms-courses')"
-                          class="w-full text-left p-5 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] cursor-pointer transition-colors space-y-2 group"
-                        >
-                          <div class="w-10 h-10 rounded-[6px] bg-[#F7F9F8] dark:bg-[#121413] text-[#14201A] dark:text-[#EDF3EE] flex items-center justify-center border border-[#DDE5E0] dark:border-[#29382F]">
-                            <mat-icon class="!w-5 !h-5 !text-[20px]">class</mat-icon>
                           </div>
-                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B]">
-                            My classes
-                          </h2>
-                          <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
-                            Review your assigned term courses, fixed rooms, and relocate classes if a room is under maintenance.
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            Book a lecture, exam, or meeting
                           </p>
-                        </button>
-                      </div>
+                        </div>
+                      </button>
 
-                      <!-- Teaching Schedule -->
-                      <section aria-label="Today's teaching schedule" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] p-5 space-y-3">
-                        <div class="flex items-center justify-between pb-2 border-b border-[#DDE5E0] dark:border-[#29382F]">
-                          <h3 class="text-xs font-bold text-[#14201A] dark:text-[#EDF3EE]">
-                            Today's Teaching Schedule
-                          </h3>
+                      <button
+                        type="button"
+                        (click)="crms.openRoomsWithPreset('courses', [])"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">class</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            My course rooms
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ crms.termCourses().length }}</span> term assignments
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="crms.openRoomsWithPreset('rooms', ['Lab'])"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">science</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Browse labs
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ labRoomsCount() }}</span> labs ready
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="crms.disruptedTermCourses().length > 0 ? jumpToCourseRelocation(crms.disruptedTermCourses()[0]) : setModule('digital-twin')"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]" [class.text-[#B91C1C]]="crms.disruptedTermCourses().length > 0">
+                            {{ crms.disruptedTermCourses().length > 0 ? 'swap_horiz' : 'map' }}
+                          </mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            {{ crms.disruptedTermCourses().length > 0 ? 'Relocate offline class' : 'Campus floorplan' }}
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            @if (crms.disruptedTermCourses().length > 0) {
+                              {{ crms.disruptedTermCourses()[0].courseCode }} needs alternate room
+                            } @else {
+                              View building status live
+                            }
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </section>
+
+                  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Main 2/3: Teaching Schedule -->
+                    <div class="lg:col-span-2 space-y-6">
+                      <section aria-label="Today's teaching schedule" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-[#DDE5E0] dark:border-[#29382F]">
+                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE]">
+                            Today's teaching schedule
+                          </h2>
                           <button
                             type="button"
-                            (click)="setModule('rooms-courses')"
-                            class="text-xs text-[#1B7F4B] hover:underline font-medium"
+                            (click)="crms.openRoomsWithPreset('courses', [])"
+                            class="text-sm text-[#1B7F4B] dark:text-[#34D399] hover:underline font-medium"
                           >
                             All courses
                           </button>
                         </div>
-                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F] text-xs">
-                          @for (fc of crms.termCourses().slice(0, 3); track fc.id) {
+                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F]">
+                          @for (fc of crms.termCourses().slice(0, 4); track fc.id) {
                             @let r = crms.getRoomById(fc.constantRoomId);
-                            <div class="py-2.5 flex items-center justify-between gap-3">
-                              <div>
-                                <div class="font-medium text-[#14201A] dark:text-[#EDF3EE]">
+                            <div class="py-3.5 flex items-center justify-between gap-4">
+                              <div class="min-w-0 space-y-0.5">
+                                <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] truncate">
                                   <span class="font-mono font-bold">{{ fc.courseCode }}</span> · {{ fc.courseTitle }}
                                 </div>
-                                <div class="font-mono text-[11px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
-                                  {{ fc.scheduleDays }} {{ fc.startTime }}-{{ fc.endTime }} · {{ r?.name }} (<span class="font-mono">{{ r?.code }}</span>)
+                                <div class="font-sans text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                                  <span class="font-mono">{{ crms.formatCourseSchedule12Hour(fc.scheduleDays, fc.startTime, fc.endTime) }}</span> · {{ r?.name }} (<span class="font-mono">{{ r?.code }}</span>)
                                 </div>
                               </div>
                               <div class="shrink-0">
                                 @if (r?.availabilityState !== 'Operational') {
-                                  <span class="inline-flex items-center gap-1 text-xs text-[#14201A] dark:text-[#EDF3EE]">
+                                  <span class="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#14201A] dark:text-[#EDF3EE]">
                                     <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B91C1C]">build_circle</mat-icon>
                                     <span>Offline</span>
                                   </span>
                                 } @else {
-                                  <span class="inline-flex items-center gap-1 text-xs text-[#14201A] dark:text-[#EDF3EE]">
-                                    <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">check_circle</mat-icon>
+                                  <span class="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#14201A] dark:text-[#EDF3EE]">
+                                    <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B] dark:text-[#34D399]">check_circle</mat-icon>
                                     <span>Ready</span>
                                   </span>
                                 }
@@ -605,30 +797,30 @@
                     </div>
 
                     <!-- Side 1/3: Term Courses Summary -->
-                    <div class="space-y-4 text-xs">
-                      <div class="p-4 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-2">
-                        <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Assigned Courses</span>
-                        <div class="font-mono font-bold text-sm text-[#14201A] dark:text-[#EDF3EE]">
-                          {{ crms.termCourses().length }} classes active
+                    <div class="space-y-4">
+                      <div class="p-5 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-1.5">
+                        <span class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">Assigned courses</span>
+                        <div class="font-sans font-bold text-base tabular-nums text-[#14201A] dark:text-[#EDF3EE]">
+                          {{ crms.termCourses().length }} {{ crms.termCourses().length === 1 ? 'class active' : 'classes active' }}
                         </div>
-                        <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                        <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
                           Biñan Campus · College of Engineering
                         </p>
                       </div>
 
                       @if (crms.disruptedTermCourses().length > 0) {
-                        <div class="p-4 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-2">
-                          <div class="flex items-center gap-1.5 text-[#14201A] dark:text-[#EDF3EE] font-semibold">
-                            <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B91C1C]">warning_amber</mat-icon>
-                            <span>Class Relocation Required</span>
+                        <div class="p-5 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-2.5">
+                          <div class="flex items-center gap-2 text-sm text-[#14201A] dark:text-[#EDF3EE] font-semibold">
+                            <mat-icon class="!w-4 !h-4 !text-[18px] text-[#B91C1C]">warning_amber</mat-icon>
+                            <span>Class relocation required</span>
                           </div>
-                          <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
                             {{ crms.disruptedTermCourses()[0].courseCode }} fixed room is undergoing repairs.
                           </p>
                           <button
                             type="button"
                             (click)="jumpToCourseRelocation(crms.disruptedTermCourses()[0])"
-                            class="text-xs font-semibold text-[#1B7F4B] hover:underline"
+                            class="min-h-[38px] px-3 py-1.5 rounded-[8px] border border-[#1B7F4B] text-sm font-semibold text-[#1B7F4B] dark:text-[#34D399] dark:border-[#34D399] hover:bg-[#E8F3EC] dark:hover:bg-[#1C2E24] transition-colors"
                           >
                             Reserve alternate room
                           </button>
@@ -640,68 +832,113 @@
 
                 <!-- 3. STAFF HOME -->
                 @case ('Staff') {
+                  <!-- Quick Actions Strip -->
+                  <section aria-label="Quick actions" class="space-y-3">
+                    <h2 class="text-xs font-semibold uppercase tracking-[0.08em] text-[#4B5A52] dark:text-[#A3B3A9]">
+                      Quick actions
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                      <button
+                        type="button"
+                        (click)="crms.openBookingsWithFilter('Pending Approval')"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">fact_check</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Review pending bookings
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ crms.pendingApprovalsCount() }}</span> awaiting action
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="setModule('digital-twin')"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">map</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Campus floorplan
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ offlineRooms().length }}</span> offline rooms
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="setModule('equipment')"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">inventory_2</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Equipment desk
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            Check-in &amp; checkout ledger
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="crms.openRoomsWithPreset('rooms', [])"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">meeting_room</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            All campus rooms
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            Filter by lab, quiet, or AV
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </section>
+
                   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Main 2/3: Top 2 Actions + Active Maintenance Orders -->
+                    <!-- Main 2/3: Active Maintenance Orders -->
                     <div class="lg:col-span-2 space-y-6">
-                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <button
-                          type="button"
-                          (click)="setModule('operations')"
-                          class="w-full text-left p-5 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] cursor-pointer transition-colors space-y-2 group"
-                        >
-                          <div class="w-10 h-10 rounded-[6px] bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] flex items-center justify-center">
-                            <mat-icon class="!w-5 !h-5 !text-[20px]">fact_check</mat-icon>
-                          </div>
-                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B]">
-                            Today's requests
+                      <section aria-label="Active maintenance work orders" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-[#DDE5E0] dark:border-[#29382F]">
+                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE]">
+                            Active maintenance work orders (<span class="font-mono tabular-nums">{{ openMaintenanceOrders().length }}</span>)
                           </h2>
-                          <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
-                            Review {{ crms.pendingApprovalsCount() }} pending room reservation requests and open repair work orders.
-                          </p>
-                        </button>
-
-                        <button
-                          type="button"
-                          (click)="setModule('equipment')"
-                          class="w-full text-left p-5 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] cursor-pointer transition-colors space-y-2 group"
-                        >
-                          <div class="w-10 h-10 rounded-[6px] bg-[#F7F9F8] dark:bg-[#121413] text-[#14201A] dark:text-[#EDF3EE] flex items-center justify-center border border-[#DDE5E0] dark:border-[#29382F]">
-                            <mat-icon class="!w-5 !h-5 !text-[20px]">inventory_2</mat-icon>
-                          </div>
-                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B]">
-                            Equipment
-                          </h2>
-                          <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
-                            Manage the check-in and check-out counter for laptops, science tools, and AV equipment.
-                          </p>
-                        </button>
-                      </div>
-
-                      <!-- Facility Work Orders -->
-                      <section aria-label="Active maintenance work orders" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] p-5 space-y-3">
-                        <div class="flex items-center justify-between pb-2 border-b border-[#DDE5E0] dark:border-[#29382F]">
-                          <h3 class="text-xs font-bold text-[#14201A] dark:text-[#EDF3EE]">
-                            Active Maintenance Work Orders ({{ openMaintenanceOrders().length }})
-                          </h3>
                           <button
                             type="button"
                             (click)="setModule('operations')"
-                            class="text-xs text-[#1B7F4B] hover:underline font-medium"
+                            class="text-sm text-[#1B7F4B] dark:text-[#34D399] hover:underline font-medium"
                           >
                             View all
                           </button>
                         </div>
-                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F] text-xs">
-                          @for (wo of openMaintenanceOrders().slice(0, 3); track wo.id) {
-                            <div class="py-2.5 flex items-center justify-between gap-3">
-                              <div>
-                                <div class="font-semibold text-[#14201A] dark:text-[#EDF3EE]">{{ wo.issueType }}</div>
-                                <div class="text-[11px] font-mono text-[#4B5A52] dark:text-[#A3B3A9]">{{ wo.targetName }} · Priority: {{ wo.priority }}</div>
+                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F]">
+                          @for (wo of openMaintenanceOrders().slice(0, 4); track wo.id) {
+                            <div class="py-3.5 flex items-center justify-between gap-4">
+                              <div class="min-w-0 space-y-0.5">
+                                <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] truncate">{{ wo.issueType }}</div>
+                                <div class="text-[13px] font-sans text-[#4B5A52] dark:text-[#A3B3A9] truncate">{{ wo.targetName }} · Priority: {{ wo.priority }}</div>
                               </div>
                               <button
                                 type="button"
                                 (click)="advanceWorkOrder(wo)"
-                                class="px-2.5 py-1 text-xs font-medium border border-[#DDE5E0] dark:border-[#29382F] rounded-[6px] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-[#14201A] dark:text-[#EDF3EE]"
+                                class="min-h-[38px] px-3.5 py-1.5 text-sm font-medium border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-[#14201A] dark:text-[#EDF3EE] shrink-0 transition-colors"
                               >
                                 {{ wo.status === 'Open' ? 'Start work' : 'Mark resolved' }}
                               </button>
@@ -712,56 +949,136 @@
                     </div>
 
                     <!-- Side 1/3: Facility Overview -->
-                    <div class="space-y-4 text-xs">
-                      <div class="p-4 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-2">
-                        <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Facility Readiness</span>
-                        <div class="font-mono font-bold text-sm text-[#14201A] dark:text-[#EDF3EE]">
+                    <div class="space-y-4">
+                      <div class="p-5 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-1.5">
+                        <span class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">Facility readiness</span>
+                        <div class="font-mono font-bold text-base tabular-nums text-[#14201A] dark:text-[#EDF3EE]">
                           {{ operationalRoomsCount() }} / {{ crms.rooms().length }} rooms ready
                         </div>
-                        <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                        <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
                           Biñan Physical Plant &amp; Campus Operations
                         </p>
                       </div>
 
-                      <div class="p-4 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-2">
-                        <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Pending Reservation Review</span>
-                        <div class="font-mono font-bold text-sm text-[#14201A] dark:text-[#EDF3EE]">
-                          {{ crms.pendingApprovalsCount() }} requests
+                      <div class="p-5 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] space-y-2">
+                        <span class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">Pending reservation review</span>
+                        <div class="font-sans font-bold text-base tabular-nums text-[#14201A] dark:text-[#EDF3EE]">
+                          {{ crms.pendingApprovalsCount() }} {{ crms.pendingApprovalsCount() === 1 ? 'request' : 'requests' }}
                         </div>
                         <button
                           type="button"
-                          (click)="setModule('operations')"
-                          class="text-xs font-semibold text-[#1B7F4B] hover:underline"
+                          (click)="crms.openBookingsWithFilter('Pending Approval')"
+                          class="text-sm font-semibold text-[#1B7F4B] dark:text-[#34D399] hover:underline"
                         >
-                          Review queue
+                          Open review queue
                         </button>
                       </div>
                     </div>
                   </div>
                 }
 
-                <!-- 4. ADMIN HOME: Asymmetric 2/3 Main & 1/3 Side -->
+                <!-- 4. ADMIN HOME -->
                 @case ('Admin') {
+                  <!-- Quick Actions Strip -->
+                  <section aria-label="Quick actions" class="space-y-3">
+                    <h2 class="text-xs font-semibold uppercase tracking-[0.08em] text-[#4B5A52] dark:text-[#A3B3A9]">
+                      Quick actions
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                      <button
+                        type="button"
+                        (click)="crms.openBookingsWithFilter('Pending Approval')"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">fact_check</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Review pending bookings
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ crms.pendingApprovalsCount() }}</span> awaiting approval
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="crms.openRoomsWithPreset('rooms', ['Quiet'])"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">meeting_room</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Browse quiet rooms
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ quietRoomsCount() }}</span> quiet · <span class="font-mono tabular-nums">{{ labRoomsCount() }}</span> labs
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="setModule('digital-twin')"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">map</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Campus floorplan
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ freeRoomsCount() }}</span> free right now
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="setModule('analytics')"
+                        class="w-full min-h-[84px] text-left p-4 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] transition-colors flex items-start gap-3.5 group"
+                      >
+                        <div class="w-10 h-10 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] text-[#14201A] dark:text-[#EDF3EE] border border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-center shrink-0">
+                          <mat-icon class="!w-5 !h-5 !text-[20px]">bar_chart</mat-icon>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                            Utilization reports
+                          </div>
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            <span class="font-mono tabular-nums">{{ crms.campusUtilizationPct() }}%</span> seats in use
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </section>
+
                   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <!-- Main 2/3 Column: Needs Attention List + Today's Activity -->
                     <div class="lg:col-span-2 space-y-6">
-                      <!-- Needs Attention (Simple row list) -->
-                      <section aria-label="Items needing immediate attention" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] p-5 space-y-3">
-                        <div class="flex items-center gap-2 pb-2 border-b border-[#DDE5E0] dark:border-[#29382F]">
-                          <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B45309]">warning_amber</mat-icon>
-                          <h2 class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE]">
+                      <!-- Needs Attention -->
+                      <section aria-label="Items needing immediate attention" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center gap-2 pb-3 border-b border-[#DDE5E0] dark:border-[#29382F]">
+                          <mat-icon class="!w-5 !h-5 !text-[20px] text-[#B45309]">warning_amber</mat-icon>
+                          <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE]">
                             Needs attention
                           </h2>
                         </div>
 
-                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F] text-xs">
+                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F]">
                           <!-- Row 1: Disrupted Rooms -->
-                          <div class="py-2.5 flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                              <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B91C1C] shrink-0">build_circle</mat-icon>
-                              <span class="text-[#14201A] dark:text-[#EDF3EE] truncate">
+                          <div class="py-3.5 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3 min-w-0">
+                              <mat-icon class="!w-5 !h-5 !text-[20px] text-[#B91C1C] shrink-0">build_circle</mat-icon>
+                              <span class="text-sm text-[#14201A] dark:text-[#EDF3EE] truncate">
                                 @if (crms.disruptedTermCourses().length > 0) {
-                                  {{ crms.disruptedTermCourses()[0].courseCode }} fixed room is offline for maintenance
+                                  <span class="font-mono font-semibold">{{ crms.disruptedTermCourses()[0].courseCode }}</span> fixed room is offline for maintenance
                                 } @else {
                                   All fixed course rooms are currently operational
                                 }
@@ -771,7 +1088,7 @@
                               <button
                                 type="button"
                                 (click)="jumpToCourseRelocation(crms.disruptedTermCourses()[0])"
-                                class="text-xs font-semibold text-[#1B7F4B] hover:underline shrink-0"
+                                class="text-sm font-semibold text-[#1B7F4B] dark:text-[#34D399] hover:underline shrink-0"
                               >
                                 Relocate class
                               </button>
@@ -779,34 +1096,34 @@
                           </div>
 
                           <!-- Row 2: Pending Approvals -->
-                          <div class="py-2.5 flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                              <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B45309] shrink-0">schedule</mat-icon>
-                              <span class="text-[#14201A] dark:text-[#EDF3EE] truncate">
-                                {{ crms.pendingApprovalsCount() }} reservations awaiting administrator review
+                          <div class="py-3.5 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3 min-w-0">
+                              <mat-icon class="!w-5 !h-5 !text-[20px] text-[#B45309] shrink-0">schedule</mat-icon>
+                              <span class="text-sm text-[#14201A] dark:text-[#EDF3EE] truncate">
+                                <span class="font-mono font-semibold tabular-nums">{{ crms.pendingApprovalsCount() }}</span> reservations awaiting administrator review
                               </span>
                             </div>
                             <button
                               type="button"
-                              (click)="setModule('operations')"
-                              class="text-xs font-semibold text-[#1B7F4B] hover:underline shrink-0"
+                              (click)="crms.openBookingsWithFilter('Pending Approval')"
+                              class="text-sm font-semibold text-[#1B7F4B] dark:text-[#34D399] hover:underline shrink-0"
                             >
                               Review
                             </button>
                           </div>
 
                           <!-- Row 3: Open Maintenance Work Orders -->
-                          <div class="py-2.5 flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                              <mat-icon class="!w-4 !h-4 !text-[16px] text-[#4B5A52] shrink-0">build</mat-icon>
-                              <span class="text-[#14201A] dark:text-[#EDF3EE] truncate">
-                                {{ crms.openWorkOrdersCount() }} open facility repair orders in progress
+                          <div class="py-3.5 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3 min-w-0">
+                              <mat-icon class="!w-5 !h-5 !text-[20px] text-[#4B5A52] dark:text-[#A3B3A9] shrink-0">build</mat-icon>
+                              <span class="text-sm text-[#14201A] dark:text-[#EDF3EE] truncate">
+                                <span class="font-mono font-semibold tabular-nums">{{ crms.openWorkOrdersCount() }}</span> open facility repair orders in progress
                               </span>
                             </div>
                             <button
                               type="button"
                               (click)="setModule('operations')"
-                              class="text-xs font-semibold text-[#1B7F4B] hover:underline shrink-0"
+                              class="text-sm font-semibold text-[#1B7F4B] dark:text-[#34D399] hover:underline shrink-0"
                             >
                               Manage
                             </button>
@@ -814,49 +1131,49 @@
                         </div>
                       </section>
 
-                      <!-- Today's Activity (Latest bookings and approvals with times) -->
-                      <section aria-label="Today's campus activity" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] p-5 space-y-3">
-                        <div class="flex items-center justify-between pb-2 border-b border-[#DDE5E0] dark:border-[#29382F]">
+                      <!-- Today's Activity -->
+                      <section aria-label="Today's campus activity" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-[#DDE5E0] dark:border-[#29382F]">
                           <div class="flex items-center gap-2">
-                            <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">history</mat-icon>
-                            <h2 class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE]">
+                            <mat-icon class="!w-5 !h-5 !text-[20px] text-[#1B7F4B] dark:text-[#34D399]">history</mat-icon>
+                            <h2 class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE]">
                               Today's activity
                             </h2>
                           </div>
                           <button
                             type="button"
-                            (click)="setModule('operations')"
-                            class="text-xs font-medium text-[#1B7F4B] hover:underline"
+                            (click)="crms.openBookingsWithFilter('ALL')"
+                            class="text-sm font-medium text-[#1B7F4B] dark:text-[#34D399] hover:underline"
                           >
                             All bookings
                           </button>
                         </div>
 
-                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F] text-xs">
+                        <div class="divide-y divide-[#DDE5E0] dark:divide-[#29382F]">
                           @for (act of recentActivity(); track act.id) {
-                            <div class="py-2.5 flex items-center justify-between gap-3">
+                            <div class="py-3.5 flex items-center justify-between gap-4">
                               <div class="space-y-0.5 min-w-0">
-                                <div class="font-medium text-[#14201A] dark:text-[#EDF3EE] truncate">
+                                <div class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] truncate">
                                   {{ act.title }}
                                 </div>
-                                <div class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9] truncate">
+                                <div class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] truncate">
                                   {{ act.department }} · {{ act.targetName }}
                                 </div>
                               </div>
-                              <div class="flex items-center gap-3 shrink-0">
-                                <span class="font-mono text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
-                                  {{ act.startTime }}-{{ act.endTime }}
+                              <div class="flex items-center gap-3.5 shrink-0">
+                                <span class="font-mono text-[13px] tabular-nums text-[#4B5A52] dark:text-[#A3B3A9]">
+                                  {{ crms.formatTimeRange12Hour(act.startTime + '-' + act.endTime) }}
                                 </span>
-                                <span class="flex items-center gap-1 text-xs text-[#14201A] dark:text-[#EDF3EE]">
+                                <span class="flex items-center gap-1.5 text-[13px] font-medium text-[#14201A] dark:text-[#EDF3EE]">
                                   <mat-icon
-                                    class="!w-3.5 !h-3.5 !text-[14px]"
+                                    class="!w-4 !h-4 !text-[16px]"
                                     [class.text-[#1B7F4B]]="act.status === 'Approved'"
                                     [class.text-[#B45309]]="act.status === 'Pending Approval'"
                                     [class.text-[#B91C1C]]="act.status === 'Rejected'"
                                   >
                                     {{ act.status === 'Approved' ? 'check_circle' : act.status === 'Rejected' ? 'cancel' : 'schedule' }}
                                   </mat-icon>
-                                  <span class="hidden sm:inline">{{ act.status }}</span>
+                                  <span class="hidden sm:inline">{{ crms.formatSentenceCase(act.status) }}</span>
                                 </span>
                               </div>
                             </div>
@@ -865,83 +1182,89 @@
                       </section>
                     </div>
 
-                    <!-- Side 1/3 Column: Space Utilization & Mini Floorplan Preview -->
+                    <!-- Side 1/3 Column: Space Utilization & Floorplan Summary -->
                     <div class="space-y-6">
-                      <!-- Compact Space Utilization Summary Line + Progress Bar + Link to Reports -->
-                      <section aria-label="Space utilization summary" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[8px] p-5 space-y-3">
+                      <section aria-label="Space utilization summary" class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] p-5 sm:p-6 space-y-4">
                         <div class="flex items-center justify-between">
-                          <span class="text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9]">Space utilization</span>
+                          <span class="text-sm font-semibold text-[#4B5A52] dark:text-[#A3B3A9]">Space utilization</span>
                           <button
                             type="button"
                             (click)="setModule('analytics')"
-                            class="text-xs font-semibold text-[#1B7F4B] hover:underline"
+                            class="text-sm font-semibold text-[#1B7F4B] dark:text-[#34D399] hover:underline"
                           >
                             Reports
                           </button>
                         </div>
 
-                        <div class="flex items-baseline justify-between">
-                          <span class="text-2xl font-bold font-sans tabular-nums text-[#14201A] dark:text-[#EDF3EE]">
+                        <div class="flex items-baseline justify-between gap-2">
+                          <span class="text-3xl font-bold font-display tabular-nums text-[#14201A] dark:text-[#EDF3EE]">
                             {{ crms.campusUtilizationPct() }}%
                           </span>
-                          <span class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
-                            {{ crms.totalOccupancy() }} of {{ crms.totalCapacity() }} seats occupied
+                          <span class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                            <span class="font-mono tabular-nums">{{ crms.totalOccupancy() }}</span> of <span class="font-mono tabular-nums">{{ crms.totalCapacity() }}</span> seats
                           </span>
                         </div>
 
                         <div class="w-full bg-[#E8F3EC] dark:bg-[#1C2E24] h-2 rounded-full overflow-hidden">
                           <div
-                            class="bg-[#1B7F4B] h-full rounded-full transition-all duration-300"
+                            class="bg-[#1B7F4B] dark:bg-[#34D399] h-full rounded-full transition-all duration-300"
                             [style.width.%]="crms.campusUtilizationPct()"
                           ></div>
                         </div>
 
-                        <div class="pt-2 border-t border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-between text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                        <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-between text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
                           <span>Campus power load</span>
-                          <span class="font-mono">{{ crms.totalEnergyKw() }} kW</span>
+                          <span class="font-mono tabular-nums font-medium text-[#14201A] dark:text-[#EDF3EE]">{{ crms.totalEnergyKw() }} kW</span>
                         </div>
                       </section>
 
-                      <!-- Readable Floorplan Summary Card -->
+                      <!-- Floorplan Summary Card -->
                       <button
                         type="button"
                         (click)="setModule('digital-twin')"
-                        class="w-full text-left p-5 rounded-[8px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] cursor-pointer transition-colors space-y-3 group"
+                        class="w-full text-left p-5 sm:p-6 rounded-[10px] bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] cursor-pointer transition-colors space-y-4 group"
                       >
                         <div class="flex items-center justify-between">
-                          <div class="flex items-center gap-2">
-                            <div class="w-8 h-8 rounded-[6px] bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] flex items-center justify-center">
-                              <mat-icon class="!w-4 !h-4 !text-[18px]">map</mat-icon>
+                          <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-[8px] bg-[#E8F3EC] dark:bg-[#1C2E24] text-[#1B7F4B] dark:text-[#34D399] flex items-center justify-center">
+                              <mat-icon class="!w-5 !h-5 !text-[20px]">map</mat-icon>
                             </div>
-                            <span class="text-xs font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B]">
-                              Campus Floorplan
+                            <span class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE] group-hover:text-[#1B7F4B] dark:group-hover:text-[#34D399]">
+                              Campus floorplan
                             </span>
                           </div>
-                          <span class="text-xs text-[#1B7F4B] font-semibold flex items-center gap-0.5">
-                            Full map
-                            <mat-icon class="!w-3.5 !h-3.5 !text-[14px]">arrow_forward</mat-icon>
+                          <span class="text-[13px] text-[#1B7F4B] dark:text-[#34D399] font-semibold flex items-center gap-0.5">
+                            Open map
+                            <mat-icon class="!w-4 !h-4 !text-[16px]">arrow_forward</mat-icon>
                           </span>
                         </div>
 
                         <div>
-                          <div class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE]">
-                            Rooms free now: 3 of 5
+                          <div class="text-lg font-bold font-display text-[#14201A] dark:text-[#EDF3EE]">
+                            {{ freeRoomsCount() }} of {{ crms.rooms().length }} rooms free
                           </div>
-                          <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
-                            Rizal Academic Hall & Science Center
+                          <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                            Biñan Campus · <span class="font-mono tabular-nums">{{ operationalRoomsCount() }}</span> operational rooms
                           </p>
                         </div>
 
-                        <div class="pt-2 border-t border-[#DDE5E0] dark:border-[#29382F] space-y-1.5 text-xs">
-                          <div class="text-[11px] font-semibold text-[#4B5A52] dark:text-[#A3B3A9]">Offline rooms:</div>
-                          <div class="flex items-center gap-2 p-1.5 rounded-[5px] bg-[#FDECEC] dark:bg-[#3D1414] text-[#B91C1C] dark:text-[#F87171] border border-[#FCA5A5]/30">
-                            <mat-icon class="!w-3.5 !h-3.5 !text-[14px] shrink-0">build</mat-icon>
-                            <span class="truncate">Rm 204, Rizal Hall · Under maintenance</span>
-                          </div>
-                          <div class="flex items-center gap-2 p-1.5 rounded-[5px] bg-[#FDECEC] dark:bg-[#3D1414] text-[#B91C1C] dark:text-[#F87171] border border-[#FCA5A5]/30">
-                            <mat-icon class="!w-3.5 !h-3.5 !text-[14px] shrink-0">warning</mat-icon>
-                            <span class="truncate">Rm 202, Science Bldg · Scheduled calibration</span>
-                          </div>
+                        <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] space-y-2 text-[13px]">
+                          <div class="text-xs font-semibold text-[#4B5A52] dark:text-[#A3B3A9]">Offline rooms</div>
+                          @if (offlineRooms().length === 0) {
+                            <div class="flex items-center gap-2 text-[#14201A] dark:text-[#EDF3EE]">
+                              <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B] dark:text-[#34D399] shrink-0">check_circle</mat-icon>
+                              <span>All campus rooms are operational</span>
+                            </div>
+                          } @else {
+                            @for (rm of offlineRooms().slice(0, 2); track rm.id) {
+                              <div class="flex items-center gap-2 text-[#14201A] dark:text-[#EDF3EE]">
+                                <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B45309] shrink-0">build</mat-icon>
+                                <span class="truncate">
+                                  <span class="font-mono font-semibold">{{ rm.code }}</span> · {{ rm.unavailabilityReason || 'Under maintenance' }}
+                                </span>
+                              </div>
+                            }
+                          }
                         </div>
                       </button>
                     </div>
@@ -1014,72 +1337,70 @@
   <!-- ======================================================= -->
   <nav
     aria-label="Mobile bottom navigation"
-    class="fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-[#19221D] border-t border-[#DDE5E0] dark:border-[#29382F] pb-[calc(env(safe-area-inset-bottom))] md:hidden flex items-center justify-around h-16 shadow-lg select-none"
+    class="fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-[#19221D] border-t border-[#DDE5E0] dark:border-[#29382F] pb-[calc(env(safe-area-inset-bottom))] md:hidden flex items-center justify-around h-14 shadow-lg select-none"
   >
     <!-- 1. Home -->
     <button
       type="button"
       (click)="setModule('overview')"
-      class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 py-1 transition-colors"
-      [class.text-[#1B7F4B]]="crms.activeModule() === 'overview' && !crms.darkMode()"
-      [class.dark:text-[#34D399]]="crms.activeModule() === 'overview' && crms.darkMode()"
-      [class.font-semibold]="crms.activeModule() === 'overview'"
-      [class.text-[#4B5A52]]="crms.activeModule() !== 'overview' && !crms.darkMode()"
-      [class.dark:text-[#A3B3A9]]="crms.activeModule() !== 'overview' && crms.darkMode()"
+      [attr.aria-current]="crms.activeModule() === 'overview' ? 'page' : null"
+      class="flex flex-col items-center justify-center min-w-[48px] min-h-[44px] flex-1 py-1 transition-colors"
+      [class]="
+        crms.activeModule() === 'overview'
+          ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold'
+          : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+      "
     >
       <mat-icon class="!w-5 !h-5 !text-[20px]">home</mat-icon>
-      <span class="text-[10px] mt-0.5">Home</span>
+      <span class="text-[11px] mt-0.5 leading-none">Home</span>
     </button>
 
     <!-- 2. Rooms -->
     <button
       type="button"
       (click)="setModule('rooms-courses')"
-      class="relative flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 py-1 transition-colors"
-      [class.text-[#1B7F4B]]="crms.activeModule() === 'rooms-courses' && !crms.darkMode()"
-      [class.dark:text-[#34D399]]="crms.activeModule() === 'rooms-courses' && crms.darkMode()"
-      [class.font-semibold]="crms.activeModule() === 'rooms-courses'"
-      [class.text-[#4B5A52]]="crms.activeModule() !== 'rooms-courses' && !crms.darkMode()"
-      [class.dark:text-[#A3B3A9]]="crms.activeModule() !== 'rooms-courses' && crms.darkMode()"
+      [attr.aria-current]="crms.activeModule() === 'rooms-courses' ? 'page' : null"
+      class="flex flex-col items-center justify-center min-w-[48px] min-h-[44px] flex-1 py-1 transition-colors"
+      [class]="
+        crms.activeModule() === 'rooms-courses'
+          ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold'
+          : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+      "
     >
       <mat-icon class="!w-5 !h-5 !text-[20px]">meeting_room</mat-icon>
-      <span class="text-[10px] mt-0.5">Rooms</span>
-      @if (crms.disruptedTermCourses().length > 0) {
-        <span class="absolute top-1.5 right-4 w-2 h-2 rounded-full bg-[#B91C1C]"></span>
-      }
+      <span class="text-[11px] mt-0.5 leading-none">Rooms</span>
     </button>
 
     <!-- 3. Bookings -->
     <button
       type="button"
       (click)="setModule('operations')"
-      class="relative flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 py-1 transition-colors"
-      [class.text-[#1B7F4B]]="crms.activeModule() === 'operations' && !crms.darkMode()"
-      [class.dark:text-[#34D399]]="crms.activeModule() === 'operations' && crms.darkMode()"
-      [class.font-semibold]="crms.activeModule() === 'operations'"
-      [class.text-[#4B5A52]]="crms.activeModule() !== 'operations' && !crms.darkMode()"
-      [class.dark:text-[#A3B3A9]]="crms.activeModule() !== 'operations' && crms.darkMode()"
+      [attr.aria-current]="crms.activeModule() === 'operations' ? 'page' : null"
+      class="flex flex-col items-center justify-center min-w-[48px] min-h-[44px] flex-1 py-1 transition-colors"
+      [class]="
+        crms.activeModule() === 'operations'
+          ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold'
+          : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+      "
     >
       <mat-icon class="!w-5 !h-5 !text-[20px]">calendar_month</mat-icon>
-      <span class="text-[10px] mt-0.5">Bookings</span>
-      @if (crms.pendingApprovalsCount() > 0) {
-        <span class="absolute top-1.5 right-4 w-2 h-2 rounded-full bg-[#B45309]"></span>
-      }
+      <span class="text-[11px] mt-0.5 leading-none">Bookings</span>
     </button>
 
     <!-- 4. Equipment -->
     <button
       type="button"
       (click)="setModule('equipment')"
-      class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 py-1 transition-colors"
-      [class.text-[#1B7F4B]]="crms.activeModule() === 'equipment' && !crms.darkMode()"
-      [class.dark:text-[#34D399]]="crms.activeModule() === 'equipment' && crms.darkMode()"
-      [class.font-semibold]="crms.activeModule() === 'equipment'"
-      [class.text-[#4B5A52]]="crms.activeModule() !== 'equipment' && !crms.darkMode()"
-      [class.dark:text-[#A3B3A9]]="crms.activeModule() !== 'equipment' && crms.darkMode()"
+      [attr.aria-current]="crms.activeModule() === 'equipment' ? 'page' : null"
+      class="flex flex-col items-center justify-center min-w-[48px] min-h-[44px] flex-1 py-1 transition-colors"
+      [class]="
+        crms.activeModule() === 'equipment'
+          ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold'
+          : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+      "
     >
       <mat-icon class="!w-5 !h-5 !text-[20px]">inventory_2</mat-icon>
-      <span class="text-[10px] mt-0.5">Equipment</span>
+      <span class="text-[11px] mt-0.5 leading-none">Equipment</span>
     </button>
 
     <!-- 5. More -->
@@ -1087,17 +1408,25 @@
       type="button"
       (click)="moreSheetOpen.set(!moreSheetOpen())"
       [attr.aria-expanded]="moreSheetOpen()"
-      class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 py-1 transition-colors"
-      [class.text-[#1B7F4B]]="moreSheetOpen() || crms.activeModule() === 'analytics' || crms.activeModule() === 'security-ecosystem' || crms.activeModule() === 'digital-twin'"
-      [class.font-semibold]="moreSheetOpen() || crms.activeModule() === 'analytics' || crms.activeModule() === 'security-ecosystem' || crms.activeModule() === 'digital-twin'"
-      [class.text-[#4B5A52]]="!moreSheetOpen() && crms.activeModule() !== 'analytics' && crms.activeModule() !== 'security-ecosystem' && crms.activeModule() !== 'digital-twin'"
+      class="flex flex-col items-center justify-center min-w-[48px] min-h-[44px] flex-1 py-1 transition-colors"
+      [class]="
+        moreSheetOpen() ||
+        crms.activeModule() === 'analytics' ||
+        crms.activeModule() === 'security-ecosystem' ||
+        crms.activeModule() === 'digital-twin' ||
+        crms.activeModule() === 'staff' ||
+        crms.activeModule() === 'student-services' ||
+        crms.activeModule() === 'events'
+          ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold'
+          : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+      "
     >
       <mat-icon class="!w-5 !h-5 !text-[20px]">more_horiz</mat-icon>
-      <span class="text-[10px] mt-0.5">More</span>
+      <span class="text-[11px] mt-0.5 leading-none">More</span>
     </button>
   </nav>
 
-  <!-- Mobile "More" Bottom Sheet (Reports, Admin, Floorplan, Language, Help, Privacy) -->
+  <!-- Mobile "More" Bottom Sheet (All Campus Modules & Tools) -->
   @if (moreSheetOpen()) {
     <div
       role="dialog"
@@ -1113,98 +1442,140 @@
         class="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity w-full h-full cursor-default"
       ></button>
 
-      <div class="relative w-full bg-white dark:bg-[#19221D] border-t border-[#DDE5E0] dark:border-[#29382F] rounded-t-[16px] p-5 space-y-4 max-h-[85dvh] overflow-y-auto pb-[calc(2rem+env(safe-area-inset-bottom))] shadow-2xl text-xs">
+      <div class="relative w-full bg-white dark:bg-[#19221D] border-t border-[#DDE5E0] dark:border-[#29382F] rounded-t-[16px] p-5 pt-3 space-y-4 max-h-[85dvh] overflow-y-auto pb-[calc(2rem+env(safe-area-inset-bottom))] shadow-2xl text-sm">
+        <!-- Centered Grab Handle -->
+        <div class="w-10 h-1.5 rounded-full bg-[#DDE5E0] dark:bg-[#29382F] mx-auto" aria-hidden="true"></div>
+
         <!-- Sheet Header -->
-        <div class="flex items-center justify-between pb-2 border-b border-[#DDE5E0] dark:border-[#29382F]">
-          <h2 id="mobile-more-title" class="text-sm font-bold text-[#14201A] dark:text-[#EDF3EE]">
-            More Campus Modules &amp; Tools
+        <div class="flex items-center justify-between pb-3 border-b border-[#DDE5E0] dark:border-[#29382F]">
+          <h2 id="mobile-more-title" class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE]">
+            Campus Modules &amp; Tools
           </h2>
           <button
             type="button"
             (click)="moreSheetOpen.set(false)"
-            class="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#4B5A52] dark:text-[#A3B3A9]"
+            aria-label="Close menu"
+            class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[8px] text-[#4B5A52] dark:text-[#A3B3A9] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]"
           >
             <mat-icon class="!w-5 !h-5 !text-[20px]">close</mat-icon>
           </button>
         </div>
 
         <!-- Links Grid -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <!-- Reports & Financial CSV -->
-          <button
-            type="button"
-            (click)="setModule('analytics')"
-            class="p-3.5 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[48px] hover:border-[#1B7F4B]"
-          >
-            <div class="flex items-center gap-1.5 font-bold text-[#14201A] dark:text-[#EDF3EE]">
-              <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">bar_chart</mat-icon>
-              <span>Reports</span>
-            </div>
-            <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">Occupancy analytics &amp; CSV export</p>
-          </button>
-
-          <!-- 2D Floorplan -->
+        <div class="grid grid-cols-2 gap-3">
           <button
             type="button"
             (click)="setModule('digital-twin')"
-            class="p-3.5 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[48px] hover:border-[#1B7F4B]"
+            class="p-3.5 rounded-[10px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[64px] hover:border-[#1B7F4B]"
           >
-            <div class="flex items-center gap-1.5 font-bold text-[#14201A] dark:text-[#EDF3EE]">
-              <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">map</mat-icon>
+            <div class="flex items-center gap-2 font-semibold text-sm text-[#14201A] dark:text-[#EDF3EE]">
+              <mat-icon class="!w-4 !h-4 !text-[18px] text-[#1B7F4B] dark:text-[#34D399]">map</mat-icon>
               <span>Floorplan</span>
             </div>
-            <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">Interactive 2D room twin</p>
+            <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Live 2D room twin</p>
           </button>
 
-          <!-- Admin (Visible only to Administrators) -->
+          <button
+            type="button"
+            (click)="setModule('analytics')"
+            class="p-3.5 rounded-[10px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[64px] hover:border-[#1B7F4B]"
+          >
+            <div class="flex items-center gap-2 font-semibold text-sm text-[#14201A] dark:text-[#EDF3EE]">
+              <mat-icon class="!w-4 !h-4 !text-[18px] text-[#1B7F4B] dark:text-[#34D399]">bar_chart</mat-icon>
+              <span>Reports</span>
+            </div>
+            <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Utilization &amp; CSV</p>
+          </button>
+
+          <button
+            type="button"
+            (click)="setModule('staff')"
+            class="p-3.5 rounded-[10px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[64px] hover:border-[#1B7F4B]"
+          >
+            <div class="flex items-center gap-2 font-semibold text-sm text-[#14201A] dark:text-[#EDF3EE]">
+              <mat-icon class="!w-4 !h-4 !text-[18px] text-[#1B7F4B] dark:text-[#34D399]">badge</mat-icon>
+              <span>Staff</span>
+            </div>
+            <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Faculty &amp; staff load</p>
+          </button>
+
+          <button
+            type="button"
+            (click)="setModule('student-services')"
+            class="p-3.5 rounded-[10px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[64px] hover:border-[#1B7F4B]"
+          >
+            <div class="flex items-center gap-2 font-semibold text-sm text-[#14201A] dark:text-[#EDF3EE]">
+              <mat-icon class="!w-4 !h-4 !text-[18px] text-[#1B7F4B] dark:text-[#34D399]">school</mat-icon>
+              <span>Student Services</span>
+            </div>
+            <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">ID clearance &amp; cashier</p>
+          </button>
+
+          <button
+            type="button"
+            (click)="setModule('events')"
+            class="p-3.5 rounded-[10px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[64px] hover:border-[#1B7F4B]"
+          >
+            <div class="flex items-center gap-2 font-semibold text-sm text-[#14201A] dark:text-[#EDF3EE]">
+              <mat-icon class="!w-4 !h-4 !text-[18px] text-[#1B7F4B] dark:text-[#34D399]">celebration</mat-icon>
+              <span>Events</span>
+            </div>
+            <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Campus event spaces</p>
+          </button>
+
           @if (crms.activeRole() === 'Admin') {
             <button
               type="button"
               (click)="setModule('security-ecosystem')"
-              class="p-3.5 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[48px] hover:border-[#1B7F4B]"
+              class="p-3.5 rounded-[10px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[64px] hover:border-[#1B7F4B]"
             >
-              <div class="flex items-center gap-1.5 font-bold text-[#14201A] dark:text-[#EDF3EE]">
-                <mat-icon class="!w-4 !h-4 !text-[16px] text-[#B45309]">admin_panel_settings</mat-icon>
+              <div class="flex items-center gap-2 font-semibold text-sm text-[#14201A] dark:text-[#EDF3EE]">
+                <mat-icon class="!w-4 !h-4 !text-[18px] text-[#B45309]">admin_panel_settings</mat-icon>
                 <span>Admin</span>
               </div>
-              <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">Audit logs &amp; cashier load</p>
+              <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Audit logs &amp; RA 10173</p>
             </button>
           }
 
-          <!-- CRMS Guide -->
           <button
             type="button"
             (click)="crms.guideOpen.set(true); moreSheetOpen.set(false)"
-            class="p-3.5 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[48px] hover:border-[#1B7F4B]"
+            class="p-3.5 rounded-[10px] border border-[#DDE5E0] dark:border-[#29382F] bg-[#F7F9F8] dark:bg-[#121815] text-left space-y-1 min-h-[64px] hover:border-[#1B7F4B]"
           >
-            <div class="flex items-center gap-1.5 font-bold text-[#14201A] dark:text-[#EDF3EE]">
-              <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">help_outline</mat-icon>
+            <div class="flex items-center gap-2 font-semibold text-sm text-[#14201A] dark:text-[#EDF3EE]">
+              <mat-icon class="!w-4 !h-4 !text-[18px] text-[#1B7F4B] dark:text-[#34D399]">help_outline</mat-icon>
               <span>Ask guide</span>
             </div>
-            <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">AI campus assistant</p>
+            <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Campus assistant</p>
           </button>
         </div>
 
         <!-- Language & Privacy Controls -->
-        <div class="pt-2 border-t border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-between">
+        <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Language:</span>
-            <div class="inline-flex rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] p-0.5 bg-[#F7F9F8] dark:bg-[#121815]">
+            <span class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">Language</span>
+            <div class="inline-flex rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] p-0.5 bg-[#F7F9F8] dark:bg-[#121815]">
               <button
                 type="button"
                 (click)="crms.language.set('en')"
-                class="min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded-[4px]"
-                [class.bg-white]="crms.language() === 'en'"
-                [class.dark:bg-[#19221D]]="crms.language() === 'en'"
+                class="min-h-[36px] px-3 py-1 text-xs font-semibold rounded-[6px]"
+                [class]="
+                  crms.language() === 'en'
+                    ? 'bg-white dark:bg-[#19221D] text-[#14201A] dark:text-[#EDF3EE]'
+                    : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+                "
               >
                 EN
               </button>
               <button
                 type="button"
                 (click)="crms.language.set('fil')"
-                class="min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded-[4px]"
-                [class.bg-white]="crms.language() === 'fil'"
-                [class.dark:bg-[#19221D]]="crms.language() === 'fil'"
+                class="min-h-[36px] px-3 py-1 text-xs font-semibold rounded-[6px]"
+                [class]="
+                  crms.language() === 'fil'
+                    ? 'bg-white dark:bg-[#19221D] text-[#14201A] dark:text-[#EDF3EE]'
+                    : 'text-[#4B5A52] dark:text-[#A3B3A9]'
+                "
               >
                 FIL
               </button>
@@ -1214,7 +1585,7 @@
           <button
             type="button"
             (click)="privacyModalOpen.set(true); moreSheetOpen.set(false)"
-            class="min-h-[44px] px-3 py-1.5 text-xs text-[#1B7F4B] underline font-medium flex items-center"
+            class="min-h-[44px] px-3 py-1.5 text-sm text-[#1B7F4B] dark:text-[#34D399] underline font-medium flex items-center"
           >
             Privacy policy
           </button>
@@ -1234,46 +1605,89 @@
       aria-labelledby="guided-booking-modal-title"
       class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div class="bg-white dark:bg-[#19221D] border-t sm:border border-[#DDE5E0] dark:border-[#29382F] rounded-t-[16px] sm:rounded-[10px] max-w-lg w-full max-h-[92dvh] sm:max-h-[85vh] flex flex-col p-4 sm:p-5 space-y-4 shadow-2xl overflow-hidden pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-5">
-        <!-- Wizard Header -->
-        <div class="flex items-center justify-between pb-3 border-b border-[#DDE5E0] dark:border-[#29382F] shrink-0">
-          <div>
-            <h2 id="guided-booking-modal-title" class="text-base font-bold text-[#14201A] dark:text-[#EDF3EE]">
-              Reserve a campus room
-            </h2>
-            <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
-              Step {{ bookingStep() }} of 3:
-              @switch (bookingStep()) {
-                @case (1) { Date &amp; time }
-                @case (2) { Select available room }
-                @case (3) { Confirm reservation }
-              }
-            </p>
-          </div>
-          <button
-            type="button"
-            (click)="closeBookingWizard()"
-            aria-label="Close booking wizard"
-            class="min-h-[44px] min-w-[44px] flex items-center justify-center p-1 rounded-[6px] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-[#4B5A52] hover:text-[#14201A] dark:hover:text-white"
-          >
-            <mat-icon class="!w-5 !h-5 !text-[20px]">close</mat-icon>
-          </button>
+      <div class="bg-white dark:bg-[#19221D] border-t sm:border border-[#DDE5E0] dark:border-[#29382F] rounded-t-[16px] sm:rounded-[12px] max-w-xl w-full max-h-[92dvh] sm:max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+        <!-- Mobile Grab Handle -->
+        <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+          <div class="w-10 h-1.5 rounded-full bg-[#DDE5E0] dark:bg-[#29382F]" aria-hidden="true"></div>
         </div>
 
-        <!-- Progress Indicator -->
-        <div class="flex items-center gap-2 shrink-0">
-          <div class="h-1 flex-1 rounded-full transition-colors" [class.bg-[#1B7F4B]]="bookingStep() >= 1" [class.bg-[#DDE5E0]]="bookingStep() < 1"></div>
-          <div class="h-1 flex-1 rounded-full transition-colors" [class.bg-[#1B7F4B]]="bookingStep() >= 2" [class.bg-[#DDE5E0]]="bookingStep() < 2"></div>
-          <div class="h-1 flex-1 rounded-full transition-colors" [class.bg-[#1B7F4B]]="bookingStep() >= 3" [class.bg-[#DDE5E0]]="bookingStep() < 3"></div>
+        <!-- Wizard Header + Labeled 3-Step Stepper -->
+        <div class="px-5 sm:px-6 pt-3 sm:pt-5 pb-4 border-b border-[#DDE5E0] dark:border-[#29382F] space-y-4 shrink-0">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 id="guided-booking-modal-title" class="text-lg font-bold text-[#14201A] dark:text-[#EDF3EE]">
+                Reserve a campus room
+              </h2>
+              <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9] mt-0.5">
+                @switch (bookingStep()) {
+                  @case (1) { Set your date, time, and session details }
+                  @case (2) { Choose an available room that fits your group }
+                  @case (3) { Review your reservation details before confirming }
+                }
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="closeBookingWizard()"
+              aria-label="Close booking wizard"
+              class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[8px] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-[#4B5A52] hover:text-[#14201A] dark:hover:text-white"
+            >
+              <mat-icon class="!w-5 !h-5 !text-[20px]">close</mat-icon>
+            </button>
+          </div>
+
+          <!-- Labeled 3-Step Visual Stepper -->
+          <ol aria-label="Booking progress" class="grid grid-cols-3 gap-2">
+            <li class="space-y-1.5">
+              <div class="h-1.5 rounded-full transition-colors" [class]="bookingStep() >= 1 ? 'bg-[#1B7F4B] dark:bg-[#34D399]' : 'bg-[#DDE5E0] dark:bg-[#29382F]'"></div>
+              <div class="text-xs font-medium flex items-center gap-1" [class]="bookingStep() === 1 ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold' : 'text-[#4B5A52] dark:text-[#A3B3A9]'">
+                <span class="font-mono">1.</span>
+                <span>Schedule</span>
+              </div>
+            </li>
+            <li class="space-y-1.5">
+              <div class="h-1.5 rounded-full transition-colors" [class]="bookingStep() >= 2 ? 'bg-[#1B7F4B] dark:bg-[#34D399]' : 'bg-[#DDE5E0] dark:bg-[#29382F]'"></div>
+              <div class="text-xs font-medium flex items-center gap-1" [class]="bookingStep() === 2 ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold' : 'text-[#4B5A52] dark:text-[#A3B3A9]'">
+                <span class="font-mono">2.</span>
+                <span>Room</span>
+              </div>
+            </li>
+            <li class="space-y-1.5">
+              <div class="h-1.5 rounded-full transition-colors" [class]="bookingStep() >= 3 ? 'bg-[#1B7F4B] dark:bg-[#34D399]' : 'bg-[#DDE5E0] dark:bg-[#29382F]'"></div>
+              <div class="text-xs font-medium flex items-center gap-1" [class]="bookingStep() === 3 ? 'text-[#1B7F4B] dark:text-[#34D399] font-semibold' : 'text-[#4B5A52] dark:text-[#A3B3A9]'">
+                <span class="font-mono">3.</span>
+                <span>Confirm</span>
+              </div>
+            </li>
+          </ol>
         </div>
 
         <!-- ============================== -->
         <!-- STEP 1: DATE & TIME            -->
         <!-- ============================== -->
         @if (bookingStep() === 1) {
-          <div class="space-y-3.5 text-xs overflow-y-auto flex-1 pr-1">
+          <div class="px-5 sm:px-6 py-5 space-y-4 text-sm overflow-y-auto flex-1">
+            <!-- Preferred Room Context Banner when opened from a room -->
+            @if (wizardPresetRoom(); as presetRoom) {
+              <div class="px-4 py-3 rounded-[8px] bg-[#E8F3EC]/70 dark:bg-[#1C2E24] border border-[#1B7F4B]/30 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-[#1B7F4B] dark:text-[#34D399]">Preferred room selected</div>
+                  <div class="text-sm font-medium text-[#14201A] dark:text-[#EDF3EE] truncate">
+                    <span class="font-mono font-bold">{{ presetRoom.code }}</span> · {{ presetRoom.name }} ({{ presetRoom.capacity }} seats)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  (click)="clearWizardPresetRoom()"
+                  class="text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9] hover:text-[#14201A] dark:hover:text-[#EDF3EE] underline shrink-0"
+                >
+                  Clear
+                </button>
+              </div>
+            }
+
             <div>
-              <label for="b-title" class="block font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1">
+              <label for="b-title" class="block text-[13px] font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
                 Purpose or event title <span class="text-[#B91C1C]">*</span>
               </label>
               <input
@@ -1281,23 +1695,28 @@
                 type="text"
                 [formControl]="bookingForm.controls.title"
                 placeholder="e.g. IT-208 Makeup Class, IEEE General Meeting"
-                class="w-full px-3 py-2.5 text-base sm:text-xs rounded-[6px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
+                class="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
               />
+              @if ((bookingStep1Attempted() || bookingForm.controls.title.touched) && bookingForm.controls.title.invalid) {
+                <p class="mt-1.5 text-xs text-[#B91C1C] dark:text-[#F87171]">
+                  Please enter a session title (at least 3 characters).
+                </p>
+              }
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label for="b-cat" class="block font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1">
+                <label for="b-cat" class="block text-[13px] font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
                   Category <span class="text-[#B91C1C]">*</span>
                 </label>
                 <select
                   id="b-cat"
                   [formControl]="bookingForm.controls.category"
-                  class="w-full px-2.5 py-2.5 text-base sm:text-xs rounded-[6px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
+                  class="w-full min-h-[44px] px-3 py-2.5 text-base sm:text-sm rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
                 >
                   <option value="Academic Class">Academic Class</option>
                   <option value="Make-Up / Relocation">Make-Up / Relocation</option>
-                  <option value="Seminar & Symposium">Seminar & Symposium</option>
+                  <option value="Seminar & Symposium">Seminar &amp; Symposium</option>
                   <option value="Club Activity">Club Activity</option>
                   <option value="Student Study">Student Study</option>
                   <option value="Lab Research">Lab Research</option>
@@ -1306,75 +1725,134 @@
               </div>
 
               <div>
-                <label for="b-att" class="block font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1">
-                  Expected students <span class="text-[#B91C1C]">*</span>
+                <label for="b-att" class="block text-[13px] font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                  Expected attendees <span class="text-[#B91C1C]">*</span>
                 </label>
                 <input
                   id="b-att"
                   type="number"
                   [formControl]="bookingForm.controls.attendees"
-                  class="w-full px-3 py-2.5 text-base sm:text-xs rounded-[6px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono tabular-nums text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
+                  class="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono tabular-nums text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
                 />
+                @if ((bookingStep1Attempted() || bookingForm.controls.attendees.touched) && bookingForm.controls.attendees.invalid) {
+                  <p class="mt-1.5 text-xs text-[#B91C1C] dark:text-[#F87171]">
+                    Enter a headcount between 1 and 300.
+                  </p>
+                }
               </div>
             </div>
 
-            <!-- Stacks vertically on phone, 3 columns on tablet/desktop -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label for="b-date" class="block font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1">
-                  Date <span class="text-[#B91C1C]">*</span>
-                </label>
-                <input
-                  id="b-date"
-                  type="date"
-                  [formControl]="bookingForm.controls.date"
-                  class="w-full px-2.5 py-2.5 text-base sm:text-xs rounded-[6px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
-                />
+            <!-- Date & Times -->
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label for="b-date" class="block text-[13px] font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                    Date <span class="text-[#B91C1C]">*</span>
+                  </label>
+                  <input
+                    id="b-date"
+                    type="date"
+                    [formControl]="bookingForm.controls.date"
+                    class="w-full min-h-[44px] px-3 py-2.5 text-base sm:text-sm rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label for="b-start" class="block text-[13px] font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                    Start time <span class="text-[#B91C1C]">*</span>
+                  </label>
+                  <input
+                    id="b-start"
+                    type="time"
+                    [formControl]="bookingForm.controls.startTime"
+                    class="w-full min-h-[44px] px-3 py-2.5 text-base sm:text-sm rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label for="b-end" class="block text-[13px] font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1.5">
+                    End time <span class="text-[#B91C1C]">*</span>
+                  </label>
+                  <input
+                    id="b-end"
+                    type="time"
+                    [formControl]="bookingForm.controls.endTime"
+                    class="w-full min-h-[44px] px-3 py-2.5 text-base sm:text-sm rounded-[8px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label for="b-start" class="block font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1">
-                  Start time <span class="text-[#B91C1C]">*</span>
-                </label>
-                <input
-                  id="b-start"
-                  type="time"
-                  [formControl]="bookingForm.controls.startTime"
-                  class="w-full px-2.5 py-2.5 text-base sm:text-xs rounded-[6px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
-                />
+              <!-- Quick Duration Presets -->
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9]">Quick duration:</span>
+                @for (preset of durationPresets; track preset.minutes) {
+                  @let isPresetActive = bookingDurationMinutes() === preset.minutes;
+                  <button
+                    type="button"
+                    (click)="applyDurationPreset(preset.minutes)"
+                    [attr.aria-pressed]="isPresetActive"
+                    class="min-h-[34px] px-3 py-1 text-xs font-medium rounded-[8px] border transition-colors"
+                    [class]="
+                      isPresetActive
+                        ? 'bg-[#E8F3EC] text-[#1B7F4B] border-[#1B7F4B] dark:bg-[#1C2E24] dark:text-[#34D399] dark:border-[#34D399] font-semibold'
+                        : 'bg-[#F7F9F8] dark:bg-[#121815] text-[#4B5A52] dark:text-[#A3B3A9] border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B]'
+                    "
+                  >
+                    {{ preset.label }}
+                  </button>
+                }
               </div>
 
-              <div>
-                <label for="b-end" class="block font-semibold text-[#14201A] dark:text-[#EDF3EE] mb-1">
-                  End time <span class="text-[#B91C1C]">*</span>
-                </label>
-                <input
-                  id="b-end"
-                  type="time"
-                  [formControl]="bookingForm.controls.endTime"
-                  class="w-full px-2.5 py-2.5 text-base sm:text-xs rounded-[6px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] font-mono text-[#14201A] dark:text-[#EDF3EE] focus:border-[#1B7F4B] focus:outline-none"
-                />
-              </div>
+              @if (bookingTimeOrderError(); as timeErr) {
+                <p class="text-xs text-[#B91C1C] dark:text-[#F87171]">
+                  {{ timeErr }}
+                </p>
+              }
             </div>
 
-            <!-- Sticky Submit / Action Bar -->
-            <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                (click)="closeBookingWizard()"
-                class="min-h-[44px] px-3.5 py-2 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-center"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                (click)="goToBookingStep2()"
-                class="min-h-[44px] px-4 py-2 font-semibold rounded-[6px] bg-[#1B7F4B] hover:bg-[#16683D] text-white transition-colors flex items-center justify-center gap-1.5 shadow-xs"
-              >
-                <span>Find available rooms</span>
-                <mat-icon class="!w-4 !h-4 !text-[16px]">arrow_forward</mat-icon>
-              </button>
+            <!-- Optional Equipment Requirements -->
+            <div class="space-y-2">
+              <span class="block text-[13px] font-semibold text-[#14201A] dark:text-[#EDF3EE]">
+                Equipment needed (optional)
+              </span>
+              <div class="flex flex-wrap gap-2">
+                @for (eqName of availableEquipmentOptions; track eqName) {
+                  @let selected = selectedBookingEquipment().includes(eqName);
+                  <button
+                    type="button"
+                    (click)="toggleBookingEquipment(eqName)"
+                    [attr.aria-pressed]="selected"
+                    class="min-h-[36px] px-3 py-1.5 text-xs rounded-[8px] border transition-colors"
+                    [class]="
+                      selected
+                        ? 'bg-[#E8F3EC] text-[#1B7F4B] border-[#1B7F4B] dark:bg-[#1C2E24] dark:text-[#34D399] dark:border-[#34D399] font-semibold'
+                        : 'bg-[#F7F9F8] dark:bg-[#121815] text-[#4B5A52] dark:text-[#A3B3A9] border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B]/60'
+                    "
+                  >
+                    {{ eqName }}
+                  </button>
+                }
+              </div>
             </div>
+          </div>
+
+          <!-- Sticky Step 1 Footer -->
+          <div class="px-5 sm:px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4 border-t border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 shrink-0">
+            <button
+              type="button"
+              (click)="closeBookingWizard()"
+              class="min-h-[44px] px-4 py-2 text-sm font-medium rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] text-center"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              (click)="goToBookingStep2()"
+              class="min-h-[44px] px-5 py-2 text-sm font-semibold rounded-[8px] bg-[#1B7F4B] hover:bg-[#16683D] text-white transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+            >
+              <span>Find available rooms</span>
+              <mat-icon class="!w-4 !h-4 !text-[18px]">arrow_forward</mat-icon>
+            </button>
           </div>
         }
 
@@ -1382,74 +1860,144 @@
         <!-- STEP 2: AVAILABLE ROOMS WITH CAPACITY & ALT    -->
         <!-- ============================================== -->
         @if (bookingStep() === 2) {
-          <div class="space-y-3.5 text-xs overflow-y-auto flex-1 pr-1">
-            <div class="flex items-center justify-between text-[#4B5A52] dark:text-[#A3B3A9]">
+          <div class="px-5 sm:px-6 py-5 space-y-4 text-sm overflow-y-auto flex-1">
+            <div class="flex items-center justify-between gap-3 text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
               <span class="truncate">
-                {{ bookingForm.controls.date.value }} · <span class="font-mono">{{ bookingForm.controls.startTime.value }}-{{ bookingForm.controls.endTime.value }}</span> · <span class="font-mono tabular-nums">{{ bookingForm.controls.attendees.value }}</span> seats
+                {{ crms.formatDateTime12Hour(bookingForm.controls.date.value, bookingForm.controls.startTime.value + '-' + bookingForm.controls.endTime.value) }}
+                · <span class="font-mono tabular-nums">{{ bookingDurationLabel() }}</span>
+                · <span class="font-mono tabular-nums">{{ bookingForm.controls.attendees.value }}</span> seats
               </span>
               <button
                 type="button"
                 (click)="bookingStep.set(1)"
-                class="text-[#1B7F4B] underline font-medium min-h-[36px] flex items-center px-1"
+                class="text-[#1B7F4B] dark:text-[#34D399] underline font-medium min-h-[36px] flex items-center px-1 shrink-0"
               >
-                Change
+                Edit time
               </button>
             </div>
 
-            <!-- If nearest alternative recommended due to conflict -->
+            <!-- Nearest Alternative Banner -->
             @if (nearestAlternativeRoom(); as altRoom) {
-              <div class="p-3 rounded-[6px] bg-[#E8F3EC] dark:bg-[#1C2E24] border border-[#1B7F4B]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="p-3.5 rounded-[8px] bg-[#E8F3EC] dark:bg-[#1C2E24] border border-[#1B7F4B]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <span class="font-semibold text-[#14201A] dark:text-[#EDF3EE]">Recommended available room:</span>
-                  <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                  <span class="text-sm font-semibold text-[#14201A] dark:text-[#EDF3EE]">Recommended available room</span>
+                  <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
                     <span class="font-mono font-bold">{{ altRoom.code }}</span> ({{ altRoom.capacity }} seats) in {{ altRoom.building }}
                   </p>
                 </div>
                 <button
                   type="button"
                   (click)="selectRoomForBooking(altRoom)"
-                  class="min-h-[44px] px-3.5 py-1.5 font-semibold rounded-[6px] bg-[#1B7F4B] text-white text-xs whitespace-nowrap self-start sm:self-auto"
+                  class="min-h-[40px] px-4 py-1.5 font-semibold rounded-[8px] bg-[#1B7F4B] text-white text-sm whitespace-nowrap self-start sm:self-auto"
                 >
                   Select room
                 </button>
               </div>
             }
 
+            <!-- Interactive Room Tag Filter in Step 2 -->
+            @if (eligibleRoomsOnly().length > 0 && bookingAvailableTags().length > 0) {
+              <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter available rooms by tag">
+                <span class="text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9] mr-1">Filter by tag:</span>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="selectedBookingTags().length === 0"
+                  (click)="clearBookingTags()"
+                  class="min-h-[34px] px-3 py-1 rounded-[8px] border text-xs transition-colors"
+                  [class]="
+                    selectedBookingTags().length === 0
+                      ? 'bg-[#E8F3EC] text-[#1B7F4B] border-[#1B7F4B] dark:bg-[#1C2E24] dark:text-[#34D399] dark:border-[#34D399] font-semibold'
+                      : 'bg-[#F7F9F8] dark:bg-[#121815] text-[#4B5A52] dark:text-[#A3B3A9] border-[#DDE5E0] dark:border-[#29382F]'
+                  "
+                >
+                  All
+                </button>
+                @for (tag of bookingAvailableTags(); track tag) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="isBookingTagSelected(tag)"
+                    (click)="toggleBookingTag(tag)"
+                    class="min-h-[34px] px-3 py-1 rounded-[8px] border text-xs transition-colors"
+                    [class]="
+                      isBookingTagSelected(tag)
+                        ? 'bg-[#E8F3EC] text-[#1B7F4B] border-[#1B7F4B] dark:bg-[#1C2E24] dark:text-[#34D399] dark:border-[#34D399] font-semibold'
+                        : 'bg-[#F7F9F8] dark:bg-[#121815] text-[#4B5A52] dark:text-[#A3B3A9] border-[#DDE5E0] dark:border-[#29382F]'
+                    "
+                  >
+                    {{ tag }}
+                  </button>
+                }
+              </div>
+            }
+
             <!-- Available Rooms List -->
             @if (eligibleRoomsOnly().length === 0) {
-              <div class="p-6 text-center space-y-2 border border-dashed border-[#DDE5E0] dark:border-[#29382F] rounded-[6px]">
-                <mat-icon class="!w-6 !h-6 !text-[24px] text-[#B45309]">event_busy</mat-icon>
+              <div class="p-6 text-center space-y-2 border border-dashed border-[#DDE5E0] dark:border-[#29382F] rounded-[10px]">
+                <mat-icon class="!w-7 !h-7 !text-[28px] text-[#B45309]">event_busy</mat-icon>
                 <p class="font-semibold text-[#14201A] dark:text-[#EDF3EE]">No rooms available for this time</p>
-                <p class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
                   All campus rooms of sufficient capacity have standing courses or maintenance holds.
                 </p>
                 <button
                   type="button"
                   (click)="bookingStep.set(1)"
-                  class="min-h-[44px] mt-2 px-3.5 py-2 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] text-xs font-medium"
+                  class="min-h-[44px] mt-2 px-4 py-2 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] text-sm font-medium"
                 >
                   Pick a different time
                 </button>
               </div>
+            } @else if (filteredEligibleRooms().length === 0) {
+              <div class="p-6 text-center space-y-2 border border-dashed border-[#DDE5E0] dark:border-[#29382F] rounded-[10px]">
+                <p class="font-semibold text-[#14201A] dark:text-[#EDF3EE]">No available rooms match the selected tags</p>
+                <p class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                  Clear one or more room tags to view all {{ eligibleRoomsOnly().length }} open rooms for this slot.
+                </p>
+                <button
+                  type="button"
+                  (click)="clearBookingTags()"
+                  class="min-h-[40px] mt-1 px-4 py-1.5 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] text-sm font-medium"
+                >
+                  Clear tag filter
+                </button>
+              </div>
             } @else {
-              <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
-                @for (item of eligibleRoomsOnly(); track item.room.id) {
+              <div class="space-y-2.5">
+                @for (item of filteredEligibleRooms(); track item.room.id) {
+                  @let isPreferred = item.room.id === bookingForm.controls.selectedRoomId.value;
                   <button
                     type="button"
                     (click)="selectRoomForBooking(item.room)"
-                    class="w-full text-left p-3 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] hover:border-[#1B7F4B] bg-[#F7F9F8] dark:bg-[#121413] cursor-pointer flex items-center justify-between gap-3 transition-colors min-h-[48px]"
+                    class="w-full text-left p-4 rounded-[10px] border hover:border-[#1B7F4B] bg-[#F7F9F8] dark:bg-[#121815] cursor-pointer flex items-center justify-between gap-3 transition-colors min-h-[64px]"
+                    [class]="
+                      isPreferred
+                        ? 'border-[#1B7F4B] dark:border-[#34D399] ring-1 ring-[#1B7F4B]/20'
+                        : 'border-[#DDE5E0] dark:border-[#29382F]'
+                    "
                   >
-                    <div>
+                    <div class="min-w-0 space-y-1">
                       <div class="flex items-center gap-2">
-                        <span class="font-mono font-bold text-sm text-[#14201A] dark:text-[#EDF3EE]">{{ item.room.code }}</span>
-                        <span class="font-medium text-[#14201A] dark:text-[#EDF3EE]">{{ item.room.name }}</span>
+                        <span class="font-mono font-bold text-sm text-[#14201A] dark:text-[#EDF3EE] shrink-0">{{ item.room.code }}</span>
+                        <span class="font-semibold text-sm text-[#14201A] dark:text-[#EDF3EE] truncate">{{ item.room.name }}</span>
+                        @if (isPreferred) {
+                          <span class="text-xs font-semibold text-[#1B7F4B] dark:text-[#34D399] shrink-0">Preferred</span>
+                        }
                       </div>
-                      <div class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">
-                        {{ item.room.building }} · <span class="font-mono tabular-nums">{{ item.room.capacity }}</span> seats
+                      <div class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                        {{ item.room.building }} · <span class="font-mono tabular-nums">{{ item.room.capacity }}</span> seats · <span class="font-mono tabular-nums">₱{{ getRoomBookingCost(item.room.hourlyCostPhp) | number }}</span> est.
                       </div>
+                      @if (item.room.tags.length > 0) {
+                        <div class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
+                          {{ item.room.tags.join(' · ') }}
+                        </div>
+                      }
                     </div>
                     <span
-                      class="px-3 py-1.5 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] text-xs font-semibold"
+                      class="px-3.5 py-2 rounded-[8px] border text-xs font-semibold shrink-0"
+                      [class]="
+                        isPreferred
+                          ? 'border-[#1B7F4B] bg-[#1B7F4B] text-white'
+                          : 'border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] text-[#14201A] dark:text-[#EDF3EE]'
+                      "
                     >
                       Select
                     </span>
@@ -1458,15 +2006,44 @@
               </div>
             }
 
-            <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] flex items-center justify-between">
-              <button
-                type="button"
-                (click)="bookingStep.set(1)"
-                class="min-h-[44px] px-3.5 py-2 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] text-xs"
-              >
-                Back
-              </button>
-            </div>
+            <!-- Optional Disclosure: Excluded Rooms & Conflict Reasons -->
+            @if (unavailableRoomsOnly().length > 0) {
+              <div class="pt-1">
+                <button
+                  type="button"
+                  (click)="showUnavailableRooms.set(!showUnavailableRooms())"
+                  class="text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9] hover:text-[#14201A] dark:hover:text-[#EDF3EE] underline"
+                >
+                  {{ showUnavailableRooms() ? 'Hide unavailable rooms' : 'Show unavailable rooms (' + unavailableRoomsOnly().length + ')' }}
+                </button>
+                @if (showUnavailableRooms()) {
+                  <div class="mt-2.5 space-y-2">
+                    @for (item of unavailableRoomsOnly(); track item.room.id) {
+                      <div class="p-3 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] opacity-80 space-y-0.5">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                          <span class="font-mono font-semibold text-[#14201A] dark:text-[#EDF3EE]">{{ item.room.code }}</span>
+                          <span class="text-[#B45309] dark:text-amber-300 font-medium">Excluded</span>
+                        </div>
+                        <p class="text-xs text-[#4B5A52] dark:text-[#A3B3A9]">
+                          {{ item.conflictDetails }}
+                        </p>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Sticky Step 2 Footer -->
+          <div class="px-5 sm:px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4 border-t border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] flex items-center justify-between shrink-0">
+            <button
+              type="button"
+              (click)="bookingStep.set(1)"
+              class="min-h-[44px] px-4 py-2 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] text-sm font-medium text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]"
+            >
+              Back
+            </button>
           </div>
         }
 
@@ -1474,57 +2051,79 @@
         <!-- STEP 3: REVIEW & CONFIRM       -->
         <!-- ============================== -->
         @if (bookingStep() === 3) {
-          <div class="space-y-3.5 text-xs overflow-y-auto flex-1 pr-1">
-            <div class="p-4 rounded-[8px] bg-[#F7F9F8] dark:bg-[#121413] border border-[#DDE5E0] dark:border-[#29382F] space-y-2.5">
+          <div class="px-5 sm:px-6 py-5 space-y-4 text-sm overflow-y-auto flex-1">
+            <div class="p-4 sm:p-5 rounded-[10px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] space-y-3">
               <div class="flex items-center justify-between">
-                <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Selected room</span>
-                <span class="font-mono font-bold text-sm text-[#1B7F4B]">
+                <span class="text-xs font-medium text-[#4B5A52] dark:text-[#A3B3A9]">Selected room</span>
+                <span class="font-mono font-bold text-base text-[#1B7F4B] dark:text-[#34D399]">
                   {{ currentlySelectedRoom()?.code }}
                 </span>
               </div>
-              <div class="font-medium text-[#14201A] dark:text-[#EDF3EE]">{{ currentlySelectedRoom()?.name }}</div>
-              <div class="text-[11px] text-[#4B5A52] dark:text-[#A3B3A9]">
-                {{ currentlySelectedRoom()?.building }} · {{ currentlySelectedRoom()?.capacity }} seats capacity
+              <div class="font-semibold text-base text-[#14201A] dark:text-[#EDF3EE]">{{ currentlySelectedRoom()?.name }}</div>
+              <div class="text-[13px] text-[#4B5A52] dark:text-[#A3B3A9]">
+                {{ currentlySelectedRoom()?.building }} · <span class="font-mono tabular-nums">{{ currentlySelectedRoom()?.capacity }}</span> seats
+                @if (currentlySelectedRoom(); as selRoom) {
+                  @if (selRoom.tags.length > 0) {
+                    <span> · {{ selRoom.tags.join(' · ') }}</span>
+                  }
+                }
               </div>
 
-              <div class="pt-2 border-t border-[#DDE5E0] dark:border-[#29382F] space-y-1">
-                <div class="flex justify-between">
-                  <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Session title:</span>
-                  <span class="font-semibold text-right truncate max-w-[200px]">{{ bookingForm.controls.title.value }}</span>
+              <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] space-y-2 text-[13px]">
+                <div class="flex justify-between gap-3">
+                  <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Session title</span>
+                  <span class="font-semibold text-right text-[#14201A] dark:text-[#EDF3EE]">{{ bookingForm.controls.title.value }}</span>
                 </div>
-                <div class="flex justify-between">
-                  <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Date &amp; Time:</span>
-                  <span class="font-mono text-right">{{ bookingForm.controls.date.value }} ({{ bookingForm.controls.startTime.value }}-{{ bookingForm.controls.endTime.value }})</span>
+                <div class="flex justify-between gap-3">
+                  <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Date &amp; time</span>
+                  <span class="font-sans text-right text-[#14201A] dark:text-[#EDF3EE]">
+                    {{ crms.formatFriendlyDate(bookingForm.controls.date.value) }},
+                    <span class="font-mono tabular-nums">{{ crms.formatTimeRange12Hour(bookingForm.controls.startTime.value + '-' + bookingForm.controls.endTime.value) }}</span>
+                    ({{ bookingDurationLabel() }})
+                  </span>
                 </div>
-                <div class="flex justify-between">
-                  <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Requester:</span>
-                  <span>{{ crms.activePersona().name }} ({{ crms.activeRole() }})</span>
+                <div class="flex justify-between gap-3">
+                  <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Estimated fee</span>
+                  <span class="font-mono font-semibold tabular-nums text-[#14201A] dark:text-[#EDF3EE] text-right">
+                    ₱{{ currentlySelectedRoomCostPhp() | number }} (₱{{ currentlySelectedRoom()?.hourlyCostPhp | number }}/hr)
+                  </span>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Equipment</span>
+                  <span class="text-right text-[#14201A] dark:text-[#EDF3EE]">
+                    {{ selectedBookingEquipment().length > 0 ? selectedBookingEquipment().join(', ') : 'None selected' }}
+                  </span>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <span class="text-[#4B5A52] dark:text-[#A3B3A9]">Requester</span>
+                  <span class="text-right text-[#14201A] dark:text-[#EDF3EE]">{{ crms.activePersona().name }} ({{ crms.activeRole() }})</span>
                 </div>
               </div>
             </div>
 
-            <!-- Verified Conflict-Free Status Badge -->
-            <div class="p-2.5 rounded-[6px] bg-[#E8F3EC] dark:bg-[#1C2E24] border border-[#1B7F4B]/30 flex items-center gap-2 text-[#14201A] dark:text-[#EDF3EE]">
-              <mat-icon class="!w-4 !h-4 !text-[16px] text-[#1B7F4B]">check_circle</mat-icon>
+            <!-- Verified Conflict-Free Notice -->
+            <div class="p-3.5 rounded-[8px] bg-[#E8F3EC] dark:bg-[#1C2E24] border border-[#1B7F4B]/30 flex items-center gap-2.5 text-[13px] text-[#14201A] dark:text-[#EDF3EE]">
+              <mat-icon class="!w-5 !h-5 !text-[20px] text-[#1B7F4B] dark:text-[#34D399] shrink-0">check_circle</mat-icon>
               <span>Verified conflict-free against standing courses and maintenance schedules.</span>
             </div>
+          </div>
 
-            <div class="pt-3 border-t border-[#DDE5E0] dark:border-[#29382F] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2">
-              <button
-                type="button"
-                (click)="bookingStep.set(2)"
-                class="min-h-[44px] px-3.5 py-2 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] text-xs text-center"
-              >
-                Back to rooms
-              </button>
-              <button
-                type="button"
-                (click)="confirmBookingSubmission()"
-                class="min-h-[44px] px-4 py-2 font-semibold rounded-[6px] bg-[#1B7F4B] hover:bg-[#16683D] text-white transition-colors text-center shadow-xs"
-              >
-                Confirm reservation
-              </button>
-            </div>
+          <!-- Sticky Step 3 Footer -->
+          <div class="px-5 sm:px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4 border-t border-[#DDE5E0] dark:border-[#29382F] bg-white dark:bg-[#19221D] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
+            <button
+              type="button"
+              (click)="bookingStep.set(2)"
+              class="min-h-[44px] px-4 py-2 rounded-[8px] border border-[#DDE5E0] dark:border-[#29382F] text-sm font-medium text-[#14201A] dark:text-[#EDF3EE] text-center hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]"
+            >
+              Back to rooms
+            </button>
+            <button
+              type="button"
+              (click)="confirmBookingSubmission()"
+              class="min-h-[44px] px-5 py-2 text-sm font-semibold rounded-[8px] bg-[#1B7F4B] hover:bg-[#16683D] text-white transition-colors text-center shadow-xs"
+            >
+              Confirm reservation
+            </button>
           </div>
         }
       </div>
@@ -1538,24 +2137,29 @@
       aria-modal="true"
       class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
     >
-      <div class="bg-[#fbfbfa] dark:bg-[#181b19] border border-[#dcdcd5] dark:border-[#2c322e] rounded-[10px] max-w-md w-full p-5 space-y-3 shadow-xl text-xs">
-        <div class="flex items-center justify-between pb-2 border-b border-[#dcdcd5] dark:border-[#2c322e]">
-          <h2 class="font-bold text-sm text-[#161917] dark:text-[#eceee9]">Campus Data Privacy &amp; RA 10173</h2>
-          <button type="button" (click)="privacyModalOpen.set(false)" class="text-[#565b56] hover:text-[#161917]">
-            <mat-icon class="!w-4 !h-4 !text-[16px]">close</mat-icon>
-          </button>
-        </div>
-        <p class="text-[#565b56] dark:text-[#9ca39e]">
-          The Biñan Campus Resource Management System complies with the Data Privacy Act of 2012 (Republic Act No. 10173). Personal information, RFID access logs, and student records are processed solely for room scheduling, asset accountability, and campus safety.
-        </p>
-        <p class="text-[#565b56] dark:text-[#9ca39e]">
-          National Privacy Commission Seal: <span class="font-mono">#NPC-PIC-2026-BINAN-0842</span>. Inquiries may be directed to the Campus Data Protection Officer.
-        </p>
-        <div class="pt-2 border-t border-[#dcdcd5] dark:border-[#2c322e] flex justify-end">
+      <div class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] max-w-md w-full p-5 space-y-3 shadow-xl text-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-[#DDE5E0] dark:border-[#29382F]">
+          <h2 class="font-bold text-sm text-[#14201A] dark:text-[#EDF3EE]">Campus Data Privacy &amp; RA 10173</h2>
           <button
             type="button"
             (click)="privacyModalOpen.set(false)"
-            class="px-3 py-1.5 rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] font-medium"
+            aria-label="Close privacy policy"
+            class="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-[6px] text-[#4B5A52] hover:text-[#14201A] dark:hover:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]"
+          >
+            <mat-icon class="!w-4 !h-4 !text-[16px]">close</mat-icon>
+          </button>
+        </div>
+        <p class="text-[#4B5A52] dark:text-[#A3B3A9]">
+          The Biñan Campus Resource Management System complies with the Data Privacy Act of 2012 (Republic Act No. 10173). Personal information, RFID access logs, and student records are processed solely for room scheduling, asset accountability, and campus safety.
+        </p>
+        <p class="text-[#4B5A52] dark:text-[#A3B3A9]">
+          National Privacy Commission Seal: <span class="font-mono">#NPC-PIC-2026-BINAN-0842</span>. Inquiries may be directed to the Campus Data Protection Officer.
+        </p>
+        <div class="pt-2 border-t border-[#DDE5E0] dark:border-[#29382F] flex justify-end">
+          <button
+            type="button"
+            (click)="privacyModalOpen.set(false)"
+            class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24] font-medium"
           >
             Close
           </button>
@@ -1572,40 +2176,41 @@
       aria-labelledby="confirm-dialog-title"
       class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
     >
-      <div class="bg-[#fbfbfa] dark:bg-[#181b19] border border-[#dcdcd5] dark:border-[#2c322e] rounded-[10px] max-w-md w-full p-5 space-y-4 shadow-lg text-xs">
+      <div class="bg-white dark:bg-[#19221D] border border-[#DDE5E0] dark:border-[#29382F] rounded-[10px] max-w-md w-full p-5 space-y-4 shadow-lg text-xs">
         <div class="flex items-start gap-3">
           <mat-icon
             class="!w-5 !h-5 !text-[20px] shrink-0 mt-0.5"
-            [class.text-red-700]="crms.confirmDialog().severity === 'danger'"
-            [class.text-amber-700]="crms.confirmDialog().severity === 'warning'"
+            [class.text-[#B91C1C]]="crms.confirmDialog().severity === 'danger'"
+            [class.text-[#B45309]]="crms.confirmDialog().severity === 'warning'"
           >
             warning_amber
           </mat-icon>
           <div class="space-y-1.5">
-            <h2 id="confirm-dialog-title" class="text-sm font-bold text-[#181a18] dark:text-[#eceee9]">
+            <h2 id="confirm-dialog-title" class="text-sm font-bold text-[#14201A] dark:text-[#EDF3EE]">
               {{ crms.confirmDialog().title }}
             </h2>
-            <div class="p-2.5 rounded-[6px] bg-[#f0f0eb] dark:bg-[#222624] border border-[#dcdcd5] dark:border-[#2c322e] text-[#181a18] dark:text-[#eceee9] font-medium">
+            <div class="p-2.5 rounded-[6px] bg-[#F7F9F8] dark:bg-[#121815] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] font-medium">
               {{ crms.confirmDialog().consequence }}
             </div>
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#dcdcd5] dark:border-[#2c322e]">
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#DDE5E0] dark:border-[#29382F]">
           <button
             type="button"
             (click)="crms.closeConfirmation()"
-            class="px-3 py-1.5 font-semibold rounded-[6px] border border-[#dcdcd5] dark:border-[#2c322e] text-[#181a18] dark:text-[#eceee9]"
+            class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 font-semibold rounded-[6px] border border-[#DDE5E0] dark:border-[#29382F] text-[#14201A] dark:text-[#EDF3EE] hover:bg-[#F7F9F8] dark:hover:bg-[#1C2E24]"
           >
             Cancel
           </button>
           <button
             type="button"
             (click)="crms.executeConfirmation()"
-            class="px-3.5 py-1.5 font-semibold rounded-[6px] text-white"
-            [class.bg-red-700]="crms.confirmDialog().severity === 'danger'"
+            class="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 font-semibold rounded-[6px] text-white"
+            [class.bg-[#B91C1C]]="crms.confirmDialog().severity === 'danger'"
             [class.hover:bg-red-800]="crms.confirmDialog().severity === 'danger'"
-            [class.bg-[#14532d]]="crms.confirmDialog().severity !== 'danger'"
+            [class.bg-[#1B7F4B]]="crms.confirmDialog().severity !== 'danger'"
+            [class.hover:bg-[#16683D]]="crms.confirmDialog().severity !== 'danger'"
           >
             {{ crms.confirmDialog().confirmLabel }}
           </button>

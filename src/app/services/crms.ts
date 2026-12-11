@@ -83,14 +83,76 @@ export class CrmsService {
   readonly firebaseUser = signal<User | null>(null);
   readonly authReady = signal<boolean>(false);
   readonly cloudSynced = signal<boolean>(false);
+  readonly syncError = signal<string | null>(null);
+  private readonly manualRoleSelected = signal<boolean>(false);
   private firestoreUnsubscribes: Unsubscribe[] = [];
 
   readonly selectedBuilding = signal<BuildingName>('Main Academic Hall');
   readonly selectedFloor = signal<number | 'all'>('all');
   readonly selectedRoomId = signal<string>('RM-101');
   readonly quickBookModalOpen = signal<boolean>(false);
+  readonly quickBookPresetRoomId = signal<string | null>(null);
   readonly relocationCourseId = signal<string | null>(null);
+  readonly focusedCourseId = signal<string | null>(null);
+  readonly focusedEquipmentId = signal<string | null>(null);
+  readonly focusedBookingId = signal<string | null>(null);
+  readonly focusedWorkOrderId = signal<string | null>(null);
+  readonly focusedAdminSection = signal<'audit' | 'staff' | 'cashier' | null>(null);
   readonly guideOpen = signal<boolean>(false);
+
+  // One-shot quick-action navigation intents
+  readonly roomsInitialTab = signal<'courses' | 'rooms' | null>(null);
+  readonly roomsInitialTags = signal<string[] | null>(null);
+  readonly bookingsInitialStatus = signal<
+    'ALL' | 'Pending Approval' | 'Approved' | 'Rejected' | null
+  >(null);
+  readonly floorplanTagFilter = signal<string | null>(null);
+
+  openQuickBookForRoom(roomId: string): void {
+    const room = this.getRoomById(roomId);
+    if (room) {
+      this.selectedBuilding.set(room.building);
+    }
+    this.selectedRoomId.set(roomId);
+    this.quickBookPresetRoomId.set(roomId);
+    this.quickBookModalOpen.set(true);
+  }
+
+  openRoomsWithPreset(tab: 'courses' | 'rooms', tags: string[] = []): void {
+    this.roomsInitialTab.set(tab);
+    this.roomsInitialTags.set([...tags]);
+    if (this.activeModule() !== 'rooms-courses') {
+      this.triggerSkeletonTransition();
+      this.activeModule.set('rooms-courses');
+    }
+  }
+
+  openBookingsWithFilter(
+    status: 'ALL' | 'Pending Approval' | 'Approved' | 'Rejected'
+  ): void {
+    this.bookingsInitialStatus.set(status);
+    if (this.activeModule() !== 'operations') {
+      this.triggerSkeletonTransition();
+      this.activeModule.set('operations');
+    }
+  }
+
+  openFloorplanWithTag(tag: string | null): void {
+    this.floorplanTagFilter.set(tag);
+    if (this.activeModule() !== 'digital-twin') {
+      this.triggerSkeletonTransition();
+      this.activeModule.set('digital-twin');
+    }
+  }
+
+  setRole(role: UserRole): void {
+    this.manualRoleSelected.set(true);
+    this.activeRole.set(role);
+  }
+
+  clearSyncError(): void {
+    this.syncError.set(null);
+  }
 
   readonly toasts = signal<NotificationToast[]>([]);
 
@@ -201,25 +263,36 @@ export class CrmsService {
   readonly globalSearchResults = computed(() => {
     const q = this.globalSearchQuery().trim().toLowerCase();
     if (q.length < 2) return [];
-    const results: {
+    interface SearchHit {
       id: string;
       label: string;
       meta: string;
+      categoryLabel: string;
       module: ModuleId;
       roomId?: string;
       building?: BuildingName;
-    }[] = [];
+      courseId?: string;
+      equipmentId?: string;
+      bookingId?: string;
+      workOrderId?: string;
+      adminTab?: 'audit' | 'staff' | 'cashier';
+    }
 
+    const roomHits: SearchHit[] = [];
     for (const r of this.rooms()) {
       if (
         r.code.toLowerCase().includes(q) ||
         r.name.toLowerCase().includes(q) ||
-        r.building.toLowerCase().includes(q)
+        r.building.toLowerCase().includes(q) ||
+        r.type.toLowerCase().includes(q) ||
+        r.tags.some((t) => t.toLowerCase().includes(q))
       ) {
-        results.push({
+        const tagSummary = r.tags.length > 0 ? ` · ${r.tags.slice(0, 3).join(', ')}` : '';
+        roomHits.push({
           id: 'RM-' + r.id,
           label: `${r.code} · ${r.name}`,
-          meta: `${r.building} · ${r.availabilityState}`,
+          meta: `${r.building}${tagSummary} · ${r.availabilityState === 'Operational' ? 'Operational' : 'Under maintenance'}`,
+          categoryLabel: 'Room',
           module: 'digital-twin',
           roomId: r.id,
           building: r.building,
@@ -227,37 +300,122 @@ export class CrmsService {
       }
     }
 
+    const courseHits: SearchHit[] = [];
     for (const c of this.termCourses()) {
       if (
         c.courseCode.toLowerCase().includes(q) ||
         c.courseTitle.toLowerCase().includes(q) ||
         c.instructorName.toLowerCase().includes(q)
       ) {
-        results.push({
+        courseHits.push({
           id: 'CRS-' + c.id,
           label: `${c.courseCode} · ${c.courseTitle}`,
-          meta: `${c.instructorName} · ${c.scheduleDays} ${c.startTime}-${c.endTime}`,
+          meta: `${c.instructorName} · ${this.formatCourseSchedule12Hour(c.scheduleDays, c.startTime, c.endTime)}`,
+          categoryLabel: 'Course',
           module: 'rooms-courses',
+          courseId: c.id,
         });
       }
     }
 
+    const eqHits: SearchHit[] = [];
     for (const e of this.equipment()) {
       if (
         e.assetTag.toLowerCase().includes(q) ||
+        e.serialNumber.toLowerCase().includes(q) ||
         e.name.toLowerCase().includes(q) ||
-        e.category.toLowerCase().includes(q)
+        e.category.toLowerCase().includes(q) ||
+        (e.currentHolderName || '').toLowerCase().includes(q)
       ) {
-        results.push({
+        eqHits.push({
           id: 'EQ-' + e.id,
           label: `${e.assetTag} · ${e.name}`,
-          meta: `${e.availableQty}/${e.totalQty} available · ${e.category}`,
+          meta: `${e.availableQty}/${e.totalQty} available · ${e.serialNumber}`,
+          categoryLabel: 'Equipment',
           module: 'equipment',
+          equipmentId: e.id,
         });
       }
     }
 
-    return results.slice(0, 7);
+    const bookingHits: SearchHit[] = [];
+    for (const b of this.bookings()) {
+      if (
+        b.id.toLowerCase().includes(q) ||
+        b.title.toLowerCase().includes(q) ||
+        b.targetName.toLowerCase().includes(q) ||
+        b.requesterName.toLowerCase().includes(q)
+      ) {
+        bookingHits.push({
+          id: 'BKG-' + b.id,
+          label: b.title,
+          meta: `${this.formatDateTime12Hour(b.date, b.startTime + '-' + b.endTime)} · ${b.targetName}`,
+          categoryLabel: 'Booking',
+          module: 'operations',
+          bookingId: b.id,
+        });
+      }
+    }
+
+    const workOrderHits: SearchHit[] = [];
+    for (const wo of this.workOrders()) {
+      if (
+        wo.ticketNo.toLowerCase().includes(q) ||
+        wo.issueType.toLowerCase().includes(q) ||
+        wo.targetName.toLowerCase().includes(q) ||
+        wo.assignedStaffName.toLowerCase().includes(q)
+      ) {
+        workOrderHits.push({
+          id: 'WO-' + wo.id,
+          label: `${wo.ticketNo} · ${wo.issueType}`,
+          meta: `${wo.targetName} · ${this.formatSentenceCase(wo.status)}`,
+          categoryLabel: 'Work order',
+          module: 'operations',
+          workOrderId: wo.id,
+        });
+      }
+    }
+
+    const staffHits: SearchHit[] = [];
+    if (this.activeRole() === 'Admin') {
+      for (const s of this.staff()) {
+        if (
+          s.name.toLowerCase().includes(q) ||
+          s.employeeId.toLowerCase().includes(q) ||
+          s.department.toLowerCase().includes(q)
+        ) {
+          staffHits.push({
+            id: 'STF-' + s.id,
+            label: `${s.employeeId} · ${s.name}`,
+            meta: `${s.role} · ${s.assignedHours}/${s.maxWeeklyHours} hrs/wk`,
+            categoryLabel: 'Staff',
+            module: 'security-ecosystem',
+            adminTab: 'staff',
+          });
+        }
+      }
+    }
+
+    const primary = [
+      ...roomHits.slice(0, 2),
+      ...courseHits.slice(0, 2),
+      ...eqHits.slice(0, 2),
+      ...bookingHits.slice(0, 2),
+      ...workOrderHits.slice(0, 2),
+      ...staffHits.slice(0, 1),
+    ];
+    if (primary.length >= 8) {
+      return primary.slice(0, 8);
+    }
+    const overflow = [
+      ...roomHits.slice(2),
+      ...courseHits.slice(2),
+      ...eqHits.slice(2),
+      ...bookingHits.slice(2),
+      ...workOrderHits.slice(2),
+      ...staffHits.slice(1),
+    ];
+    return [...primary, ...overflow].slice(0, 8);
   });
 
   private readonly dictionary: Record<string, { en: string; fil: string }> = {
@@ -361,12 +519,31 @@ export class CrmsService {
       this.authReady.set(true);
 
       if (user) {
-        await this.ensureUserProfileAndSeedFirestore(user);
-        this.attachFirestoreListeners(user);
+        try {
+          await this.ensureUserProfileAndSeedFirestore(user);
+          this.attachFirestoreListeners(user);
+        } catch {
+          // syncError already captured for non-blocking banner
+        }
       } else {
         this.cloudSynced.set(false);
+        this.syncError.set(null);
       }
     });
+  }
+
+  async retryCloudSync(): Promise<void> {
+    const user = this.firebaseUser();
+    if (!user) return;
+    this.syncError.set(null);
+    try {
+      await this.ensureUserProfileAndSeedFirestore(user);
+      this.cleanupFirestoreListeners();
+      this.attachFirestoreListeners(user);
+      this.pushToast('Cloud sync restored', 'Connected to Cloud Firestore.', 'success');
+    } catch {
+      this.pushToast('Cloud sync unavailable', 'Continuing with local workspace storage.', 'warning');
+    }
   }
 
   async signInWithGoogle(): Promise<void> {
@@ -396,6 +573,7 @@ export class CrmsService {
       this.cleanupFirestoreListeners();
       await signOut(auth);
       this.cloudSynced.set(false);
+      this.syncError.set(null);
       this.pushToast('Signed out', 'Using local browser storage.', 'info');
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -419,7 +597,9 @@ export class CrmsService {
     const userPath = `users/${uid}`;
     const isBootstrappedAdmin = user.email === 'cyriljustin225@gmail.com';
     const assignedRole: UserRole = isBootstrappedAdmin ? 'Admin' : 'Faculty';
-    this.activeRole.set(assignedRole);
+    if (!this.manualRoleSelected()) {
+      this.activeRole.set(assignedRole);
+    }
 
     try {
       const existingSnap = await getDoc(doc(db, 'users', uid));
@@ -443,8 +623,11 @@ export class CrmsService {
           await this.saveBookingToFirestore(b, uid, true);
         }
       }
+      this.syncError.set(null);
       this.cloudSynced.set(true);
     } catch (error) {
+      this.cloudSynced.set(false);
+      this.syncError.set('Cloud sync paused — changes remain saved in this browser.');
       handleFirestoreError(error, OperationType.WRITE, userPath);
     }
   }
@@ -577,7 +760,11 @@ export class CrmsService {
           updatedAt: serverTimestamp(),
         });
       }
+      this.syncError.set(null);
+      this.cloudSynced.set(true);
     } catch (error) {
+      this.cloudSynced.set(false);
+      this.syncError.set('Unable to save course change to cloud — saved locally.');
       handleFirestoreError(
         error,
         isCreate ? OperationType.CREATE : OperationType.UPDATE,
@@ -622,7 +809,11 @@ export class CrmsService {
           updatedAt: serverTimestamp(),
         });
       }
+      this.syncError.set(null);
+      this.cloudSynced.set(true);
     } catch (error) {
+      this.cloudSynced.set(false);
+      this.syncError.set('Unable to save reservation to cloud — saved locally.');
       handleFirestoreError(
         error,
         isCreate ? OperationType.CREATE : OperationType.UPDATE,
@@ -741,7 +932,7 @@ export class CrmsService {
 
     const fbUser = this.firebaseUser();
     if (fbUser) {
-      void this.saveTermCourseToFirestore(updatedCourse, fbUser.uid, false);
+      void this.saveTermCourseToFirestore(updatedCourse, fbUser.uid, false).catch(() => undefined);
     }
 
     this.logAudit(
@@ -818,7 +1009,7 @@ export class CrmsService {
 
     const fbUser = this.firebaseUser();
     if (fbUser) {
-      void this.saveTermCourseToFirestore(newCourse, fbUser.uid, true);
+      void this.saveTermCourseToFirestore(newCourse, fbUser.uid, true).catch(() => undefined);
     }
 
     this.logAudit(
@@ -906,8 +1097,8 @@ export class CrmsService {
 
     const fbUser = this.firebaseUser();
     if (fbUser) {
-      void this.saveBookingToFirestore(newBooking, fbUser.uid, true);
-      void this.saveTermCourseToFirestore(updatedCourse, fbUser.uid, false);
+      void this.saveBookingToFirestore(newBooking, fbUser.uid, true).catch(() => undefined);
+      void this.saveTermCourseToFirestore(updatedCourse, fbUser.uid, false).catch(() => undefined);
     }
 
     this.logAudit(
@@ -947,7 +1138,7 @@ export class CrmsService {
     );
     const fbUser = this.firebaseUser();
     if (fbUser) {
-      void this.saveTermCourseToFirestore(updatedCourse, fbUser.uid, false);
+      void this.saveTermCourseToFirestore(updatedCourse, fbUser.uid, false).catch(() => undefined);
     }
     this.pushToast(
       'Returned to constant room',
@@ -1039,7 +1230,9 @@ export class CrmsService {
     date: string,
     startTime: string,
     endTime: string,
-    ignoreCourseId?: string
+    ignoreCourseId?: string,
+    ignoreBookingId?: string,
+    approvedOnly = false
   ): { hasConflict: boolean; details?: string } {
     const room = this.getRoomById(roomId);
     if (!room) return { hasConflict: true, details: 'Room does not exist.' };
@@ -1051,7 +1244,7 @@ export class CrmsService {
     if (room.availabilityState !== 'Operational') {
       return {
         hasConflict: true,
-        details: `${room.code} is ${room.availabilityState} (${room.unavailabilityReason || 'Unavailable'})`,
+        details: `${room.code} is under maintenance (${room.unavailabilityReason || 'Unavailable'})`,
       };
     }
 
@@ -1069,13 +1262,14 @@ export class CrmsService {
     if (conflictingCourse) {
       return {
         hasConflict: true,
-        details: `Double-booking conflict: reserved for term course ${conflictingCourse.courseCode} (${conflictingCourse.instructorName}, ${conflictingCourse.scheduleDays} ${conflictingCourse.startTime}-${conflictingCourse.endTime})`,
+        details: `Double-booking conflict: reserved for term course ${conflictingCourse.courseCode} (${conflictingCourse.instructorName}, ${this.formatCourseSchedule12Hour(conflictingCourse.scheduleDays, conflictingCourse.startTime, conflictingCourse.endTime)})`,
       };
     }
 
     const conflictingBooking = this.bookings().find((b) => {
-      if (b.resourceType !== 'Room' || b.targetId !== roomId) return false;
-      if (b.status === 'Rejected' || b.status === 'Completed') return false;
+      if (b.id === ignoreBookingId) return false;
+      if ((b.resourceType !== 'Room' && b.resourceType !== 'Event') || b.targetId !== roomId) return false;
+      if (approvedOnly ? b.status !== 'Approved' : b.status === 'Rejected' || b.status === 'Completed') return false;
       if (b.date !== date) return false;
       return this.timesOverlap(startTime, endTime, b.startTime, b.endTime);
     });
@@ -1083,7 +1277,7 @@ export class CrmsService {
     if (conflictingBooking) {
       return {
         hasConflict: true,
-        details: `Double-booking conflict: booked for "${conflictingBooking.title}" (${conflictingBooking.startTime}-${conflictingBooking.endTime})`,
+        details: `Double-booking conflict: booked for "${conflictingBooking.title}" (${this.formatTimeRange12Hour(conflictingBooking.startTime + '-' + conflictingBooking.endTime)})`,
       };
     }
 
@@ -1184,7 +1378,9 @@ export class CrmsService {
       return { ok: false, message: 'End time must be later than start time.' };
     }
 
-    if (payload.resourceType === 'Room') {
+    const durationHours = this.calculateDurationHours(payload.startTime, payload.endTime);
+
+    if (payload.resourceType === 'Room' || payload.resourceType === 'Event') {
       const room = this.getRoomById(payload.targetId);
       if (!room) return { ok: false, message: 'Selected room not found.' };
       const conflict = this.checkRoomConflict(
@@ -1197,13 +1393,13 @@ export class CrmsService {
         return { ok: false, message: conflict.details || 'Room conflict detected.' };
       }
       targetName = `${room.code} · ${room.name}`;
-      costPhp = room.hourlyCostPhp * 2;
+      costPhp = Math.round(room.hourlyCostPhp * durationHours);
     } else if (payload.resourceType === 'Equipment') {
       const item = this.equipment().find((e) => e.id === payload.targetId);
       if (!item) return { ok: false, message: 'Selected equipment not found.' };
       if (item.availableQty <= 0) return { ok: false, message: 'No units currently available.' };
       targetName = `${item.assetTag} · ${item.name}`;
-      costPhp = 350;
+      costPhp = Math.max(350, Math.round(120 * durationHours));
     }
 
     const autoApproved = this.activeRole() === 'Admin' || this.activeRole() === 'Faculty';
@@ -1230,14 +1426,24 @@ export class CrmsService {
       fitScore: payload.fitScore,
       costPhp,
       notes: payload.notes,
-      createdAt: '2026-11-04 08:50',
+      createdAt: '2026-11-05 09:00',
     };
 
     this.bookings.update((list) => [record, ...list]);
 
+    if (autoApproved && costPhp > 0) {
+      this.budgets.update((list) =>
+        list.map((dept) =>
+          dept.department === record.department
+            ? { ...dept, spentPhp: dept.spentPhp + costPhp }
+            : dept
+        )
+      );
+    }
+
     const fbUser = this.firebaseUser();
     if (fbUser) {
-      void this.saveBookingToFirestore(record, fbUser.uid, true);
+      void this.saveBookingToFirestore(record, fbUser.uid, true).catch(() => undefined);
     }
 
     this.logAudit(
@@ -1247,7 +1453,7 @@ export class CrmsService {
     );
     this.pushToast(
       autoApproved ? 'Reservation confirmed' : 'Submitted for approval',
-      `${record.title} in ${record.targetName} on ${record.date} (${record.startTime}-${record.endTime}).`,
+      `${record.title} in ${record.targetName} on ${this.formatDateTime12Hour(record.date, record.startTime + '-' + record.endTime)}.`,
       'success'
     );
     return { ok: true, message: 'Created successfully.' };
@@ -1258,7 +1464,7 @@ export class CrmsService {
     status: BookingRecord['status']
   ): void {
     const target = this.bookings().find((b) => b.id === bookingId);
-    if (!target) return;
+    if (!target || target.status === status) return;
     const prevStatus = target.status;
 
     const updated: BookingRecord = { ...target, status };
@@ -1268,17 +1474,27 @@ export class CrmsService {
 
     const fbUser = this.firebaseUser();
     if (fbUser) {
-      void this.saveBookingToFirestore(updated, fbUser.uid, false);
+      void this.saveBookingToFirestore(updated, fbUser.uid, false).catch(() => undefined);
     }
 
-    if (status === 'Approved' && target.costPhp > 0) {
-      this.budgets.update((list) =>
-        list.map((dept) =>
-          dept.department === target.department
-            ? { ...dept, spentPhp: dept.spentPhp + target.costPhp }
-            : dept
-        )
-      );
+    if (target.costPhp > 0) {
+      if (prevStatus !== 'Approved' && status === 'Approved') {
+        this.budgets.update((list) =>
+          list.map((dept) =>
+            dept.department === target.department
+              ? { ...dept, spentPhp: dept.spentPhp + target.costPhp }
+              : dept
+          )
+        );
+      } else if (prevStatus === 'Approved' && status !== 'Approved') {
+        this.budgets.update((list) =>
+          list.map((dept) =>
+            dept.department === target.department
+              ? { ...dept, spentPhp: Math.max(0, dept.spentPhp - target.costPhp) }
+              : dept
+          )
+        );
+      }
     }
 
     this.logAudit(
@@ -1287,8 +1503,8 @@ export class CrmsService {
       bookingId
     );
     this.pushToast(
-      `Reservation ${status.toLowerCase()}`,
-      `"${target.title}" (${target.targetName}) marked as ${status}.`,
+      `Reservation ${this.formatSentenceCase(status).toLowerCase()}`,
+      `"${target.title}" (${target.targetName}) marked as ${this.formatSentenceCase(status).toLowerCase()}.`,
       status === 'Approved' ? 'success' : status === 'Rejected' ? 'warning' : 'info',
       {
         label: 'Undo status change',
@@ -1306,46 +1522,119 @@ export class CrmsService {
     }
 
     this.requestConfirmation({
-      title: 'Approve all reservations?',
-      consequence: `You are about to approve ${count} pending reservation request${count > 1 ? 's' : ''}. You can undo this action immediately from the notification.`,
-      confirmLabel: `Approve ${count} booking${count > 1 ? 's' : ''}`,
+      title: 'Approve eligible pending reservations?',
+      consequence: `Evaluates ${count} pending request${count > 1 ? 's' : ''} for room conflicts before approving and updates department budgets. You can undo immediately from the notification.`,
+      confirmLabel: `Approve eligible (${count})`,
       severity: 'warning',
       onConfirm: () => {
-        const previousBookings = [...this.bookings()];
+        const previousBookings = this.bookings().map((b) => ({ ...b }));
+        const previousBudgets = this.budgets().map((d) => ({ ...d }));
+        const approvedBatchSlots: { targetId: string; date: string; startTime: string; endTime: string }[] = [];
+        const approvedIds = new Set<string>();
+        const budgetDeltas = new Map<string, number>();
+        let skippedCount = 0;
+
+        for (const b of pending) {
+          let hasConflict = false;
+          if (b.resourceType === 'Room' || b.resourceType === 'Event') {
+            const roomConflict = this.checkRoomConflict(
+              b.targetId,
+              b.date,
+              b.startTime,
+              b.endTime,
+              b.linkedCourseId,
+              b.id,
+              true
+            );
+            const intraBatchOverlap = approvedBatchSlots.some(
+              (slot) =>
+                slot.targetId === b.targetId &&
+                slot.date === b.date &&
+                this.timesOverlap(b.startTime, b.endTime, slot.startTime, slot.endTime)
+            );
+            hasConflict = roomConflict.hasConflict || intraBatchOverlap;
+          }
+
+          if (hasConflict) {
+            skippedCount++;
+          } else {
+            approvedIds.add(b.id);
+            if (b.resourceType === 'Room' || b.resourceType === 'Event') {
+              approvedBatchSlots.push({
+                targetId: b.targetId,
+                date: b.date,
+                startTime: b.startTime,
+                endTime: b.endTime,
+              });
+            }
+            if (b.costPhp > 0) {
+              budgetDeltas.set(b.department, (budgetDeltas.get(b.department) || 0) + b.costPhp);
+            }
+          }
+        }
+
+        if (approvedIds.size === 0) {
+          this.pushToast(
+            'No eligible requests approved',
+            `${skippedCount} pending request${skippedCount > 1 ? 's have' : ' has'} room or schedule conflicts.`,
+            'warning'
+          );
+          return;
+        }
+
         const fbUser = this.firebaseUser();
         this.bookings.update((list) =>
           list.map((b) => {
-            if (b.status === 'Pending Approval') {
-              const next = { ...b, status: 'Approved' as const };
+            if (approvedIds.has(b.id)) {
+              const next: BookingRecord = { ...b, status: 'Approved' };
               if (fbUser) {
-                void this.saveBookingToFirestore(next, fbUser.uid, false);
+                void this.saveBookingToFirestore(next, fbUser.uid, false).catch(() => undefined);
               }
               return next;
             }
             return b;
           })
         );
+
+        if (budgetDeltas.size > 0) {
+          this.budgets.update((list) =>
+            list.map((dept) => {
+              const delta = budgetDeltas.get(dept.department) || 0;
+              return delta > 0 ? { ...dept, spentPhp: dept.spentPhp + delta } : dept;
+            })
+          );
+        }
+
+        const approvedCount = approvedIds.size;
         this.logAudit(
-          `Approved ${count} reservation requests in bulk`,
+          `Batch approved ${approvedCount} of ${count} pending reservation requests (${skippedCount} skipped due to conflicts)`,
           'Workflow Approvals',
-          `BATCH-${count}`
+          `BATCH-${approvedCount}`
         );
+        const summaryMsg =
+          skippedCount > 0
+            ? `Approved ${approvedCount} of ${count} pending reservations (${skippedCount} skipped due to room or time conflicts).`
+            : `Approved ${approvedCount} pending reservation${approvedCount > 1 ? 's' : ''}.`;
+
         this.pushToast(
           'Bulk approval completed',
-          `Approved ${count} pending reservation${count > 1 ? 's' : ''}.`,
-          'success',
+          summaryMsg,
+          skippedCount > 0 ? 'warning' : 'success',
           {
             label: 'Undo',
             onUndo: () => {
               this.bookings.set(previousBookings);
+              this.budgets.set(previousBudgets);
               if (fbUser) {
-                for (const b of previousBookings) {
-                  void this.saveBookingToFirestore(b, fbUser.uid, false);
+                for (const prev of previousBookings) {
+                  if (approvedIds.has(prev.id)) {
+                    void this.saveBookingToFirestore(prev, fbUser.uid, false).catch(() => undefined);
+                  }
                 }
               }
               this.pushToast(
                 'Bulk approval undone',
-                `Restored previous states for ${count} reservations.`,
+                `Restored previous states and budget balances for ${approvedCount} reservation${approvedCount > 1 ? 's' : ''}.`,
                 'info'
               );
             },
@@ -1357,12 +1646,27 @@ export class CrmsService {
 
   // --- FRIENDLY DATE/TIME & STRING FORMATTERS ---
 
+  calculateDurationHours(startTime: string, endTime: string): number {
+    if (!startTime || !endTime) return 1;
+    const [sh, sm] = startTime.split(':').map((n) => parseInt(n, 10));
+    const [eh, em] = endTime.split(':').map((n) => parseInt(n, 10));
+    if ([sh, sm, eh, em].some((v) => isNaN(v))) return 1;
+    const diffMins = eh * 60 + em - (sh * 60 + sm);
+    if (diffMins <= 0) return 1;
+    return Math.max(1, Number((diffMins / 60).toFixed(2)));
+  }
+
+  formatDurationLabel(startTime: string, endTime: string): string {
+    const hrs = this.calculateDurationHours(startTime, endTime);
+    return hrs === 1 ? '1 hr' : `${hrs} hrs`;
+  }
+
   format12HourTime(timeStr: string): string {
     if (!timeStr) return '';
     const parts = timeStr.trim().split(':');
     if (parts.length < 2) return timeStr;
     const hour = parseInt(parts[0], 10);
-    const minute = parts[1];
+    const minute = parts[1].slice(0, 2);
     if (isNaN(hour)) return timeStr;
     const ampm = hour >= 12 ? 'PM' : 'AM';
     const hour12 = hour % 12 === 0 ? 12 : hour % 12;
@@ -1400,15 +1704,21 @@ export class CrmsService {
     const trimmed = dateStr.trim();
     if (trimmed === '2026-11-05') return 'Today, Nov 5';
     if (trimmed === '2026-11-06') return 'Tomorrow, Nov 6';
-    if (trimmed === '2026-11-07') return 'Nov 7';
-    if (trimmed === '2026-11-08') return 'Nov 8';
-    if (trimmed === '2026-11-09') return 'Nov 9';
-    if (trimmed === '2026-11-10') return 'Nov 10';
-    if (trimmed === '2026-11-12') return 'Nov 12';
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (match) {
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10);
+      const day = parseInt(match[3], 10);
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const monthLabel = monthNames[month - 1];
+      if (monthLabel) {
+        return year === 2026 ? `${monthLabel} ${day}, 2026` : `${monthLabel} ${day}, ${year}`;
+      }
+    }
     const d = new Date(trimmed);
     if (!isNaN(d.getTime())) {
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${monthNames[d.getMonth()]} ${d.getDate()}`;
+      return `${monthNames[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
     }
     return dateStr;
   }
@@ -1417,6 +1727,22 @@ export class CrmsService {
     const friendlyDate = this.formatFriendlyDate(dateStr);
     const friendlyTime = this.formatTimeRange12Hour(timeRange);
     return `${friendlyDate}, ${friendlyTime}`;
+  }
+
+  formatTimestamp12Hour(dateTimeStr: string): string {
+    if (!dateTimeStr) return '';
+    const trimmed = dateTimeStr.trim();
+    const match = /^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::\d{2})?(.*)$/.exec(trimmed);
+    if (match) {
+      const datePart = this.formatFriendlyDate(match[1]);
+      const timePart = this.format12HourTime(match[2]);
+      const suffix = match[3] || '';
+      return `${datePart} · ${timePart}${suffix}`;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return this.formatFriendlyDate(trimmed);
+    }
+    return dateTimeStr;
   }
 
   formatCourseSchedule12Hour(days: string, startTime: string, endTime: string): string {
@@ -1938,7 +2264,18 @@ export class CrmsService {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
-      if (parsed.rooms) this.rooms.set(parsed.rooms);
+      if (Array.isArray(parsed.rooms)) {
+        const defaultRoomsById = new Map(this.getInitialRooms().map((r) => [r.id, r]));
+        this.rooms.set(
+          parsed.rooms.map((r: FacilityRoom) => ({
+            ...r,
+            tags:
+              Array.isArray(r.tags) && r.tags.length > 0
+                ? r.tags
+                : (defaultRoomsById.get(r.id)?.tags ?? []),
+          }))
+        );
+      }
       if (parsed.termCourses) this.termCourses.set(parsed.termCourses);
       if (parsed.bookings) this.bookings.set(parsed.bookings);
       if (parsed.equipment) this.equipment.set(parsed.equipment);
@@ -1970,6 +2307,7 @@ export class CrmsService {
         svgH: 145,
         capacity: 44,
         type: 'Classroom',
+        tags: ['Lecture', 'Quiet', 'AV-Ready'],
         availabilityState: 'Operational',
         installedEquipment: ['4K Laser Projector', 'Interactive Smartboard', 'Lapel Audio Receiver', 'Dual Split Inverter AC'],
         hourlyCostPhp: 840,
@@ -1991,6 +2329,7 @@ export class CrmsService {
         svgH: 145,
         capacity: 38,
         type: 'Classroom',
+        tags: ['Quiet', 'Collaborative', 'AV-Ready'],
         availabilityState: 'Operational',
         installedEquipment: ['Interactive Smartboard', '4K Laser Projector', 'Document Camera'],
         hourlyCostPhp: 780,
@@ -2012,6 +2351,7 @@ export class CrmsService {
         svgH: 145,
         capacity: 48,
         type: 'Classroom',
+        tags: ['Collaborative', 'Lecture', 'AV-Ready'],
         availabilityState: 'Under Maintenance',
         unavailabilityReason: 'Work Order MT-2026-409: Chilled water AC compressor replacement',
         installedEquipment: ['4K Laser Projector', 'Interactive Smartboard', 'Lapel Audio Receiver'],
@@ -2034,6 +2374,7 @@ export class CrmsService {
         svgH: 155,
         capacity: 240,
         type: 'Auditorium',
+        tags: ['Lecture', 'Event', 'AV-Ready'],
         availabilityState: 'Operational',
         installedEquipment: ['Line Array Sound System', 'Stage LED Projection Wall', 'PTZ Lecture Cameras', 'Acoustic Stage Rig'],
         hourlyCostPhp: 3450,
@@ -2056,6 +2397,7 @@ export class CrmsService {
         svgH: 155,
         capacity: 42,
         type: 'Classroom',
+        tags: ['Quiet', 'Collaborative'],
         availabilityState: 'Operational',
         installedEquipment: ['Interactive Smartboard', '4K Laser Projector', 'Glass Whiteboard Wall', 'USB-C Table Hubs'],
         hourlyCostPhp: 760,
@@ -2077,6 +2419,7 @@ export class CrmsService {
         svgH: 150,
         capacity: 40,
         type: 'Laboratory',
+        tags: ['Lab', 'Collaborative', 'AV-Ready'],
         availabilityState: 'Operational',
         installedEquipment: ['40x Linux/Windows Workstations', 'Interactive Smartboard', 'Managed Fiber Switch', 'Precision Rack Cooling'],
         hourlyCostPhp: 1750,
@@ -2098,6 +2441,7 @@ export class CrmsService {
         svgH: 150,
         capacity: 36,
         type: 'Laboratory',
+        tags: ['Lab', 'Collaborative'],
         availabilityState: 'Under Maintenance',
         unavailabilityReason: 'Work Order MT-2026-412: 3-phase bench power and oscilloscope calibration',
         installedEquipment: ['40x Linux/Windows Workstations', 'Digital Oscilloscope Benches', 'Bench Fume Extractors', 'Interactive Smartboard'],
@@ -2120,6 +2464,7 @@ export class CrmsService {
         svgH: 155,
         capacity: 38,
         type: 'Laboratory',
+        tags: ['Lab', 'Quiet'],
         availabilityState: 'Operational',
         installedEquipment: ['Ducted Chemical Fume Hoods', 'Safety Drench Shower', 'Analytical Microbalances', 'Interactive Smartboard'],
         hourlyCostPhp: 1890,
@@ -2141,6 +2486,7 @@ export class CrmsService {
         svgH: 340,
         capacity: 480,
         type: 'Sports Court',
+        tags: ['Athletics', 'Event'],
         availabilityState: 'Operational',
         installedEquipment: ['Digital Shotclock & Scoreboard', 'PA Sound System', 'First Aid Triage Bay', 'Backup Diesel Generator'],
         hourlyCostPhp: 2750,
@@ -2163,6 +2509,7 @@ export class CrmsService {
         svgH: 340,
         capacity: 34,
         type: 'Sports Court',
+        tags: ['Athletics', 'Collaborative'],
         availabilityState: 'Operational',
         installedEquipment: ['Rowing Ergometers', 'Wall Mirrors', 'PA Sound System'],
         hourlyCostPhp: 880,
@@ -2185,6 +2532,7 @@ export class CrmsService {
         svgH: 340,
         capacity: 76,
         type: 'Classroom',
+        tags: ['Collaborative', 'Event', 'AV-Ready'],
         availabilityState: 'Operational',
         installedEquipment: ['4K Laser Projector', 'Interactive Smartboard', 'Modular Seminar Tables', 'Document Camera'],
         hourlyCostPhp: 1180,
@@ -2207,6 +2555,7 @@ export class CrmsService {
         svgH: 340,
         capacity: 32,
         type: 'Study Pod',
+        tags: ['Quiet', 'Collaborative'],
         availabilityState: 'Operational',
         installedEquipment: ['Campus Wi-Fi 6E AP', 'Interactive Smartboard', 'RFID Parcel & Day Lockers'],
         hourlyCostPhp: 420,

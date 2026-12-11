@@ -59,7 +59,7 @@ app.post('/api/chat', async (req, res) => {
       return;
     }
 
-    const { message, history = [], fastMode = false, activeModule = 'overview', activeRole = 'Admin' } = req.body as {
+    const { message, history = [], activeModule = 'overview', activeRole = 'Admin' } = req.body as {
       message?: string;
       history?: ChatHistoryMessage[];
       fastMode?: boolean;
@@ -96,10 +96,12 @@ app.post('/api/chat', async (req, res) => {
       },
     ];
 
-    // Model cascade: try primary model, fall back to gemini-3.1-flash-lite, then gemini-flash-latest on capacity/rate-limit spikes (503/429)
-    const candidateModels = fastMode
-      ? ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest']
-      : ['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
+    // Model selection: gemini-3.1-flash-lite is the primary low-cost, high-speed model
+    const candidateModels = [
+      'gemini-3.1-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-flash-latest',
+    ];
 
     let selectedModel = candidateModels[0];
     let responseText: string | null = null;
